@@ -1,0 +1,182 @@
+# Ashfall — Development Log
+
+One dated entry per phase. Three sections every time, and the last two are not optional:
+
+1. **Built** — what shipped this phase.
+2. **Deferred / suggested** — what I noticed but did **not** build, because it was out of phase
+   (`CLAUDE.md §4.4`). This is where good ideas go to wait.
+3. **Uncertain / deviations** — anything I am not confident about, and **every** place I deviated
+   from the GDD or TECH spec, with the reason.
+
+Newest entry at the top.
+
+---
+
+## 2026-08-13 — Phase 0a: Progression curve, and the five open questions closed
+
+Follow-up to the Phase 0 entry below. All six open questions from the Phase 0 review are now
+resolved. Five of the six were mine to call; the first was yours.
+
+### 1. Level cost curve → **exponent 1.535** *(your call)*
+
+`cost(level) = floor(90 × level^1.535)`. Both of the spec's anchors now hold: **1→2 = 90** exactly
+and **30→31 = 16,658** ≈ "17,000". The full table through L31 is in `GDD.md §7.2`, generated rather
+than hand-typed — `tests/test_progression.gd` regenerates and asserts it in Phase 3.
+
+You also asked for a **fairly known setup**, so the curve is now documented against the genre rather
+than floating free. Six conventions are stated explicitly in `GDD.md §7.2`, the load-bearing one
+being **cost depends only on total character level, never on which stat you buy** — the defining
+FromSoft rule, and the reason soft caps have to exist (decision 2).
+
+On shape: DS3 and Elden Ring use a cubic
+([`0.02x³ + 3.06x² + 105.6x − 895`](https://darksouls3.wiki.fextralife.com/Level) from SL 13), but
+those games run to SL 802 / RL 713. **Ashfall's useful range ends near L40.** A cubic over 40 levels
+makes the last five cost more than everything before them, which on a phone reads as a wall. 1.535
+reproduces the same *shape* over a much shorter climb — a per-quartile comparison table is in the
+GDD. Half the total spend to L40 still happens after L30.
+
+**This exposed a real problem and fixed it.** At the drop values I invented in Phase 0, reaching L30
+cost **4,197 Husks** — the curve and the economy had never been checked against each other. Solved
+backwards in the new `GDD.md §7.2b`: drops are now Husk 120 / Gravewretch 60 / Crow-Mask 175 /
+Warden 400 / Bell-Bearer 900 / Cadwyn 4,500, so one full clear of Ashfall Village pays **20,025** and
+lands the player at **L12**, with L15 costing 0.7 extra laps and L25 costing 6.3 — the curve
+correctly saying "go to the next area." Biome drop multipliers ×1.0 / ×2.4 / ×5.5 / ×12.0 carry it
+forward. **Enemy Ember values are no longer free parameters**; changing one means re-running the
+solve.
+
+### 2. Stat soft caps → **30 across the board**
+
+Genre puts soft caps at 40–60, but those games hand out hundreds of levels. L40 yields 47 points
+here, so 30 preserves the felt shape (most benefit in the first two-thirds, specialising beats
+spreading) and is what makes the "cost ignores which stat" rule safe from single-stat dominance.
+
+### 3. Healing → **the Ashen Flask** (`GDD.md §7.7`)
+
+The spec had **no healing resource at all**, which a Souls-like cannot function without — the whole
+"push one more room or walk back" loop hangs off a finite, checkpoint-refilled heal. 3 charges → 8,
+90 HP base scaling with Ember-Bound, refilled at Wayshrines.
+
+The number that matters: **1.10 s committed drink, heal applied at 0.55 s.** Mid-animation, not on
+the first frame — that is what makes healing a decision rather than a reflex. Charges come from
+found **Ash Shards** (level-design pacing), potency from Ember-Bound, base heal from Embers at a
+Wayshrine — so it competes with levelling and needs no second currency.
+
+### 4. Parry on touch → **device-dependent window, and an instruction to go measure it**
+
+0.18 s on gamepad/keyboard, **0.24 s on touch**. Android touch-to-photon latency of 60–100 ms would
+otherwise leave a touch player ~80 ms of real budget on a mechanic the Warden is *designed* to
+require.
+
+**0.24 s is a guess and is labelled as one.** `TECH.md §6` now specifies the Phase 2 instrumentation:
+log touch-arrival → rendered-response over ≥ 200 real combat inputs at each quality tier, then set
+`parry_window_touch = 0.18 + p90(latency)` and record it here. If the measurement pushes the window
+past ~0.30 s, the parry has stopped being a precision mechanic and the Warden needs redesigning —
+that is a design outcome to surface, not a number to quietly inflate.
+
+### 5. Camera → **Z +12.5 → +8.0**, FOV unchanged at 42
+
+At +12.5 the frame is 9.6 m tall: 21.3 m of level width on a 20:9 phone, player at **19 %** of screen
+height (~1.4 cm on a 6.5" panel). A 0.65 s Husk wind-up is not readable at that size, and
+readability is Pillar 1. At +8.0 the player is **29.3 %**, in the normal band for the genre.
+
+Pulled the camera in rather than narrowing the FOV **because it also increases parallax** — lane
+separation grows as the camera approaches the action plane, so this buys depth as well as
+readability. FOV stays `MoodDirector`-drivable (34 crypt / 42 default / 50 arena); camera Z does not,
+since changing distance mid-fight reads as the world moving. Both in `tuning_camera.tres`; verify on
+the phone in Phase 1.
+
+### 6. Weapon scaling → **a sum across all five stats**
+
+`scale_bonus = Σ weapon.scaling[stat] × attacker.stat / 40.0`. The spec's `weapon.scaling[stat]`
+implied one stat per weapon, but its own stat descriptions imply hybrids. A coefficient vector is
+strictly more general — a single-stat weapon has zeros elsewhere, the worked example is unchanged,
+and quality builds become possible at zero cost. Grades E/D/C/B/A/S map to 0.10 / 0.25 / 0.40 / 0.55
+/ 0.75 / 1.00, so an S weapon at stat 40 doubles its base.
+
+### 7. Block → **shield absorption + stability**, not double mitigation
+
+The spec's "absorbs `100 × mitigation%`" reused the defender's own `defense`, applying armour
+mitigation **twice** and scaling blocking off the wrong stat. Replaced with the two-number shield
+model in `GDD.md §6.1b`: absorption is a property of the shield alone; **stability** —
+`clamp(shield.stability_base + might × 0.006, 0, 0.70)` — governs stamina cost and is where **Might**
+pays off, exactly as the stat's own description promises. Capped at 0.70 so blocking is never free.
+
+This added a **shield gear slot**, which the block and parry mechanics required but the spec's gear
+table never listed.
+
+### Still uncertain
+
+- The Ember economy assumes a village census of ~108 enemies. That number is invented and does not
+  become real until Phase 5. If the level ends up half that size, drops or the census change — the
+  solve is in `scratchpad/curve2.py` logic and should be re-run, not eyeballed.
+- Every timing value in decision 4 remains unvalidated until it runs on hardware.
+- Nothing here has been opened in Godot yet. See item 10 in the Phase 0 entry.
+
+---
+
+## 2026-08-13 — Phase 0: Foundations
+
+### Built
+
+- `project.godot` — Mobile renderer, 1920×1080 viewport, `viewport`/`expand` stretch,
+  `sensor_landscape`, vsync on, ETC2/ASTC import, 2× MSAA, bilinear 3D scaling, 2048 directional
+  shadow, gravity 22.0. All ten input actions bound to **keyboard + gamepad** for desktop testing.
+- Nine autoload stubs in `systems/`, each documenting its contract and the phase that fills it in.
+- `systems/log.gd` — `Log.debug/info/warn/error`, build-flag gated. Exists now so that no phase ever
+  has an excuse to use `print()`.
+- Folder skeleton with `.gdkeep`, `.gitignore`, `.editorconfig`, `scripts/lint.sh`.
+- `README.md`, `CLAUDE.md`, `docs/GDD.md`, `docs/TECH.md`, `docs/PLAN.md`, `docs/ANIMATIONS.md`,
+  `docs/ASSET_MANIFEST.md`, this file.
+- Git repository initialized.
+
+**No gameplay code, no scenes, no art.** As specified.
+
+### Deferred / suggested
+
+- **`scripts/test.sh` and GUT** — the brief's Phase 0 deliverable list names only `lint.sh`. GUT is a
+  vendored addon and the first tests do not exist until Phase 2. Suggest adding both at the *start*
+  of Phase 2 rather than carrying a dead script.
+- **`scripts/build.sh` / `scripts/perf.sh`** — specified in TECH but belong to Phase 9. Documented,
+  not written.
+- **Collision layer names** — `combat/` will want named physics layers (player, enemy, hurtbox,
+  hitbox, world, ledge-probe). Deliberately not invented in Phase 0 because guessing them now means
+  renumbering them in Phase 2. Suggest defining them as the first commit of Phase 1.
+- **`.gdlintrc`** — gdtoolkit defaults are close enough; a config that fights the defaults is worth
+  writing only once we have real code to lint. Suggest revisiting at the end of Phase 1.
+- **`export_presets.cfg`** — cannot be authored meaningfully without the Android SDK path and the
+  installed build template on this machine. Phase 1 or first device deploy.
+
+### Uncertain / deviations
+
+Everything below is a decision I made to fill a gap, and every one is reversible. Flagging them is
+the point of this section.
+
+1. **Vigor soft cap shape [new]** — the spec says "soft cap at 30" without a curve. I proposed
+   14 HP/point → 30, then 4/point → 50, then 1/point. Reaches 520 HP at the cap.
+2. **Move multiplier table [new]** — the damage formula references `move_multiplier` but no table
+   exists. Proposed in `GDD.md §6.2` (light 1.00/1.05/1.25, heavy 1.55, air 1.15).
+3. **Enemy stat block [new]** — HP, poise, defense, and resistances for all five enemies were not in
+   the spec. First-pass numbers sized so the worked damage example (43 per light swing at Might 20)
+   makes a Husk a 3-hit kill. Ember drop values are **not** first-pass — see decision 1 below.
+5. **Boss names for biomes 2 and 4 [new]** — the spec says "plus one per remaining biome" without
+   naming them. Proposed **Mother Thistle** (Thornwood) and **The Pale King** (Bastion, implied by
+   the biome name). Rename freely.
+6. **All `BiomeMood` numeric values [new]** — fog densities, ambient energies, sun colours, vignette
+   and grain amounts in `TECH.md §4`. The spec gave the *relationships* (Ossuary is ×4 fog,
+   ambient 0.15, reverb 0.6); the absolute values are mine and are meant to be retuned on device in
+   Phase 4. That they are all in one `.tres` is precisely so this costs nothing.
+7. **Fall damage, terminal velocity, max slope, weight tiers, poise regen rates, attack-token
+   re-offer rule [new]** — all gaps, all proposed in the GDD, all in tuning Resources.
+8. **`untyped_declaration` set to error-level.** Enforces the "untyped GDScript is a bug" standard at
+   compile time. `inferred_declaration` is set to *ignore*, because `var x := 5.0` **is** static
+   typing and warning on it would be noise. If the error level ever fights a legitimate pattern, say
+   so and I will drop it to warning rather than silently working around it.
+9. **Autoloads carry no `class_name`.** A global class whose name matches an autoload singleton is a
+   hard parse error in Godot 4. This is the one documented exception to "`class_name` on every
+   reusable script" and it is written into `CLAUDE.md §1`.
+10. **Godot is not installed on this machine** (not on `PATH`). Nothing in Phase 0 has been opened in
+    the editor or parsed by the engine — the config is written from spec. **The first thing to do
+    before Phase 1 is open the project once and confirm zero errors.** `scripts/lint.sh` skips its
+    engine step gracefully until `GODOT` is set.
+11. **Python 3.14 is installed**, which is ahead of what gdtoolkit 4 officially supports. If
+    `pip install "gdtoolkit==4.*"` fails, a 3.12 virtualenv is the fix — noted in the README.

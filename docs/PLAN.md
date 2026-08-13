@@ -1,0 +1,241 @@
+# Ashfall — Phase Plan
+
+**The phase gate is the quality lever.** No phase starts without approval of the previous one. Every
+phase ends the same way:
+
+> run `./scripts/lint.sh` → run `./scripts/test.sh` → update `docs/DEV_LOG.md` → update
+> `docs/ASSET_MANIFEST.md` → commit with a descriptive message → print
+> **done / deferred / uncertain** → **stop and wait for review.**
+
+**Universal definition of done** (in addition to each phase's own): lint gate green, test suite
+green, runs on the *device* at the tier's target FPS, nothing hardcoded that should be data, DEV_LOG
+entry written, committed.
+
+---
+
+## Phase 0 — Foundations ✅ *(this phase)*
+
+**Deliverables:** `README.md`, `CLAUDE.md`, `docs/GDD.md`, `docs/TECH.md`, `docs/PLAN.md`,
+`docs/DEV_LOG.md`, `docs/ANIMATIONS.md`, `docs/ASSET_MANIFEST.md`, `project.godot` fully configured,
+folder skeleton with `.gdkeep`, nine autoload stubs, `Log`, `.gitignore`, `.editorconfig`,
+`scripts/lint.sh`.
+
+**Acceptance:** the project opens in Godot 4.5 on the Mobile renderer with no errors, all nine
+autoloads resolve, all ten input actions respond on keyboard and gamepad, and the docs are specific
+enough to argue with.
+
+**Done when:** reviewed and committed. **No gameplay code.**
+
+---
+
+## Phase 1 — Movement, camera, controls, greybox
+
+**Deliverables**
+- `actors/player/Player.tscn` + controller implementing the full movement table from `GDD.md §5`.
+- `data/tuning/tuning_movement.tres` (`MovementTuning` Resource) — every value from that table.
+- Camera rig: asymmetric damping (0.12 s H / 0.28 s V), 1.8 m look-ahead, 0.6 m dead zone, vertical
+  snap only when grounded. `data/tuning/tuning_camera.tres` — **FOV 42, camera Z +8.0** (revised
+  from the spec's +12.5; see `GDD.md §4`). Verify the framing on the phone and expect to move Z.
+- Coyote time (0.12 s) + jump buffer (0.15 s), ledge grab, landing recovery, fall damage.
+- `InputRouter`: dynamic virtual joystick (left 40 %, 12 % dead zone, 140 px radius) + button layer,
+  safe-area insets from `DisplayServer.get_display_safe_area()`, keyboard/gamepad parity.
+- `levels/test/movement_gym.tscn` — platforms, gaps, slopes at and above the 46° walk limit, a
+  grabbable ledge, and a > 6 m drop for fall damage.
+- `DebugOverlay` live: FPS, frame time, draw calls, primitives, VRAM, quality tier.
+- Player `StateMachine` with real states: `Idle`, `Run`, `Jump`, `Fall`, `LedgeGrab`, `Land`.
+
+**Acceptance criteria**
+1. Playable on device at 60 FPS.
+2. Coyote time and jump buffer are individually demonstrable in the gym.
+3. Camera does not bob during jumps.
+4. Touch targets measure ≥ 9 mm on the actual phone, and the player reads at ~29 % of screen height.
+5. Changing a value in `tuning_movement.tres` changes the feel with **no code edit**.
+6. `Player.tscn` runs standalone on F6.
+
+**Explicitly out of scope:** combat, enemies, health, any UI beyond the debug overlay.
+
+---
+
+## Phase 2 — Combat core
+
+**Deliverables**
+- `combat/`: `Hitbox`, `Hurtbox`, `DamagePacket`, `StatusEffect` base.
+- Attack state machine: windup → active → recovery, with the exact timings from `GDD.md §6.1`.
+- 3-hit light combo with the 0.45 s window; heavy with charge to 1.20 s; dodge with i-frames
+  0.08 → 0.32 s; poise and guard break.
+- Block via the **shield absorption + stability** model (`GDD.md §6.1b`), not double mitigation.
+- Parry with a **device-dependent window** — 0.18 s button / 0.24 s touch — plus the **touch-latency
+  instrumentation** described in `TECH.md §6`. The 0.24 s value is a guess until measured; the
+  measurement goes in `DEV_LOG.md`.
+- Hitstop (60/110/180 ms) — **per-actor `AnimationPlayer.speed_scale`, never `Engine.time_scale`.**
+- Hit flash via `character_toon_pbr`'s `hit_flash` uniform; pooled damage numbers.
+- `actors/enemies/Husk.tscn` + `data/enemies/enemy_husk.tres`, full AI state machine
+  (`Idle → Alert → Approach → Attack → Recover → Reposition → Stagger → Dead`).
+- `combat/attack_scheduler.gd` — the 2-token system, as a plain testable class.
+- `data/tuning/tuning_combat.tres`; `systems/damage.gd` as a pure logic class.
+- GUT tests: damage formula (multi-stat scaling sum), mitigation curve, **block absorption +
+  stability**, attack scheduler.
+
+**Acceptance criteria**
+1. Fight three Husks at once and never face more than two attacking simultaneously.
+2. Parry one; it enters the 1.5 s riposte-vulnerable state and I gain 15 stamina.
+3. Get poise-broken by one and take a ×2.2 riposte hit.
+4. Numbers on screen match `GDD.md §6.4` — the worked example lands on **43**.
+5. Measured p90 touch latency is recorded, and `parry_window_touch` is derived from it rather than
+   assumed.
+6. `./scripts/test.sh` green.
+
+**Explicitly out of scope:** XP, Embers, death, saving, other enemies.
+
+---
+
+## Phase 3 — Progression & persistence
+
+**Deliverables**
+- Stat system (Vigor / Endurance / Might / Finesse / Ember-Bound) with the derivations and the Vigor
+  soft cap; `systems/progression.gd` holding `cost(level)` as the single source of truth.
+- Embers: drops, carry, spend, and the **per-biome `ember_multiplier`**. Wayshrine scene with rest +
+  level-up + stat allocation UI.
+- **The Ashen Flask** (`GDD.md §7.7`): 3 charges, 1.10 s committed drink with the heal landing at
+  0.55 s, Ember-Bound potency scaling, Ash Shard charge upgrades, refill on rest.
+- Death → bloodstain → recovery loop, including losing it on a second death.
+- Enemy respawn on rest; boss defeat states persist.
+- `SaveSystem`: gzip JSON, checksum header, temp-file-then-rename, `.bak` rotation, migration chain
+  scaffolding, autosave on rest / level-up / boss defeat / `NOTIFICATION_APPLICATION_PAUSED`.
+- GUT tests: cost curve + cumulative, stat derivations, save round-trip, migration chain.
+
+**Acceptance criteria**
+1. Level up at a Wayshrine and see HP/stamina change per the table.
+2. Drinking mid-combat is punishable — the heal arrives at 0.55 s, not on the first frame.
+3. Die, lose Embers to a bloodstain, recover them.
+4. Die again before recovering → they are gone.
+5. **Force-close the app mid-run and reopen to the correct state.**
+6. A hand-edited v1 save loads through the migration chain into the current version.
+7. A full clear of the test encounters pays out roughly the Embers §7.2b predicts.
+
+---
+
+## Phase 4 — Rendering, shaders, mood
+
+**Deliverables**
+- All nine shaders from `TECH.md §2`, each with documented uniforms.
+- Material library in `art/materials/`, one atlas convention per biome.
+- `MoodDirector` + the `BiomeMood` Resource, with all four biome moods authored as `.tres`.
+- `QualityManager`: three tiers, 3-second benchmark auto-detect, user override, dynamic resolution
+  with the boss-telegraph hold flag.
+- Fog-card MultiMesh system and the god-ray cone system.
+- LUT pipeline: 32×32×32 strip authoring, biome blending, `post/grade_and_grain` as the **single**
+  fullscreen pass.
+- One showcase scene transitioning **Ashfall Village → Ossuary Deep**.
+
+**Acceptance criteria**
+1. The eerie shift is legible on device, in one continuous transition.
+2. Holds 60 FPS on mid tier inside the budgets in `CLAUDE.md §3`.
+3. **Retuning the entire mood of an area means editing one `.tres`** — no code, no scene edits.
+4. Low tier holds 30 FPS with shadows off.
+
+---
+
+## Phase 5 — Level tooling & Biome 1
+
+**Deliverables**
+- Chunk-based level assembly: hand-placed chunks with snap points. **Not procedural.**
+- Spawn markers, encounter volumes, trigger volumes wired to `MoodDirector`.
+- Depth-lane parallax backdrop system (Z −6 / −14 / −40 per `GDD.md §4`).
+- `MultiMesh` prop-scattering tool as an editor plugin in `tools/`.
+- The complete playable **Ashfall Village**: Wayshrines, a shortcut unlock, 3 enemy encounters.
+- Baked `LightmapGI` for the whole level, committed.
+
+**Acceptance criteria**
+1. **I can build a new area by dragging chunks together in the editor without writing code.**
+2. Village runs at 60 FPS on mid tier, within draw-call and triangle budgets.
+3. The shortcut makes the second traversal materially shorter.
+
+---
+
+## Phase 6 — Enemy roster & first boss
+
+**Deliverables**
+- All five enemy types with distinct movesets and the tells from `GDD.md §9`: Husk, Crow-Mask
+  Cultist, Warden, Gravewretch, Bell-Bearer.
+- The Gravewretch off-screen audio cue and the Bell-Bearer's through-wall bell.
+- **Ser Cadwyn the Rusted:** 2 phases with the transition at 55 % HP, arena setup, fog gate, boss HP
+  bar, phase-transition cinematic camera, death sequence, persistent defeat state.
+- Boss telegraph → `QualityManager` hold-flag integration.
+
+**Acceptance criteria**
+1. Each enemy is identifiable by its tell alone, with the screen half-covered.
+2. The Warden is genuinely parry-or-flank; trading with it loses.
+3. Cadwyn's phase 2 is a readable escalation, not a stat bump.
+4. Killing Cadwyn persists across a force-close.
+
+---
+
+## Phase 7 — UI/UX & accessibility
+
+**Deliverables**
+- Main menu, HUD (HP / stamina / Embers / lantern, readable at arm's length), pause, death screen,
+  loading screens.
+- Settings: **control layout editor**, quality tier, audio mix, brightness, damage-numbers toggle,
+  colourblind palettes, hold-vs-toggle sprint/block, reduced camera shake, subtitle size.
+- Localization scaffolding — **every string in a CSV**, no literals in UI scenes.
+
+**Acceptance criteria**
+1. Readable at arm's length on the actual phone, in sunlight.
+2. The control layout editor survives a save/load round-trip.
+3. Colourblind palettes preserve the saturation arc that carries the mood.
+4. No user-facing string exists outside the CSV.
+
+> **This is the natural stopping point for a vertical slice.** After Phase 7 the game is Biome 1,
+> complete, polished, and shippable. See `§Scope reality` below.
+
+---
+
+## Phase 8 — Audio
+
+**Deliverables**
+- Bus layout: Master / Music / SFX / Ambience / UI, plus a reverb send per zone.
+- Surface-tagged footsteps.
+- Layered music responding to `MoodDirector` state **and** combat state (the stem mask from
+  `BiomeMood`).
+- Positional SFX through an object-pooled player.
+- The Gravewretch and Bell-Bearer audio tells as first-class gameplay signals.
+- Ducking rules (combat over ambience, UI over everything).
+
+**Acceptance criteria**
+1. Entering the Ossuary drops the mix to drone-only on the same curve as the visual transition.
+2. The Gravewretch lunge is survivable **on audio alone**, eyes on the other side of the screen.
+3. Zero audio-player allocations during combat.
+
+---
+
+## Phase 9 — Ship pass
+
+**Deliverables**
+- Profiling against every budget in `CLAUDE.md §3`; texture atlasing; draw-call reduction.
+- Memory-leak pass; `NOTIFICATION_APPLICATION_PAUSED` / `RESUMED` correctness.
+- Thermal behaviour verified over a **20-minute** continuous session.
+- AAB export, signing pipeline, 16 KB alignment verification, store checklist.
+- `docs/ASSET_MANIFEST.md` complete: every placeholder that still needs real art.
+
+**Acceptance criteria**
+1. All budgets met on mid tier during the worst-case encounter.
+2. No sustained frame-time degradation after 20 minutes (thermal throttle handled by the dynamic
+   resolution, not by a stutter).
+3. A signed AAB uploads to the Play Console without warnings.
+4. `zipalign -c -P 16` verification passes.
+
+---
+
+## Scope reality
+
+Four biomes with unique bosses is a **12–24 month solo project with art**. One polished biome with
+one boss is a **shippable vertical slice in a few months**.
+
+This plan is deliberately ordered so **Phases 1–7 produce a complete, shippable Biome 1** and you can
+stop there. Biome 1 reaches shipping quality before Biome 2 begins. Do not open Thornwood because
+Ashfall Village got boring to look at.
+
+The three things this plan cannot solve for you, and which you must decide **before Phase 5**, are in
+`§6` of the source brief: **art sourcing, animation count (~100+ clips for the full roster), and
+scope.** Godot cannot generate models. That is the real cost of this project.
