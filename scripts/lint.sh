@@ -13,9 +13,33 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-GODOT="${GODOT:-godot}"
 FIX=0
 [ "${1:-}" = "--fix" ] && FIX=1
+
+# gdtoolkit installs into the per-user Python scripts dir, which is not on PATH under Git Bash.
+for d in "$APPDATA/Python"/Python*/Scripts "$HOME/.local/bin"; do
+  [ -d "$d" ] && case ":$PATH:" in *":$d:"*) ;; *) PATH="$PATH:$d" ;; esac
+done
+export PATH
+
+# Find Godot without making every caller export GODOT. An explicit GODOT always wins.
+find_godot() {
+  [ -n "${GODOT:-}" ] && { printf '%s' "$GODOT"; return; }
+  command -v godot >/dev/null 2>&1 && { printf 'godot'; return; }
+  local c
+  for c in \
+    "$LOCALAPPDATA/Microsoft/WinGet/Packages"/GodotEngine.GodotEngine_*/Godot_v*_win64.exe \
+    "$LOCALAPPDATA/Microsoft/WinGet/Links/godot.exe" \
+    "/c/Program Files/Godot"/Godot_v*.exe \
+    "/c/Program Files/Godot/godot.exe"
+  do
+    # Skip the console variant: it detaches and returns before the check completes.
+    case "$c" in *console*) continue ;; esac
+    [ -x "$c" ] && { printf '%s' "$c"; return; }
+  done
+  printf 'godot'
+}
+GODOT="$(find_godot)"
 
 RED=$'\033[31m'; GRN=$'\033[32m'; YEL=$'\033[33m'; OFF=$'\033[0m'
 FAILED=0

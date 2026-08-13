@@ -40,17 +40,25 @@ away. The world does not get darker as you descend — it gets **wrong**.
 | **Python** | 3.9–3.12 | For `gdtoolkit` (linting) only |
 | **gdtoolkit** | 4.x | `pip install "gdtoolkit==4.*"` |
 
-### On this machine
+### Installed on this machine
 
-- **Godot is not on `PATH`.** Install it and either add it to `PATH` or export
-  `GODOT=/c/Program\ Files/Godot/Godot_v4.5-stable_win64.exe` before running the scripts.
-- **JDK 17 is present** at `C:\Program Files\Microsoft\jdk-17.0.19.10-hotspot` — point Godot's
-  *Editor Settings → Export → Android → Java SDK Path* at it.
-- **Python 3.14 is installed**, which is ahead of gdtoolkit 4's supported range. If
-  `pip install "gdtoolkit==4.*"` fails, use a 3.12 virtualenv:
-  ```bash
-  py -3.12 -m venv .venv && .venv/Scripts/pip install "gdtoolkit==4.*"
-  ```
+| Tool | Version | Where |
+|---|---|---|
+| Godot | **4.7.1 stable** | `%LOCALAPPDATA%\Microsoft\WinGet\Packages\GodotEngine.GodotEngine_*\` |
+| gdtoolkit | **4.5.0** | `%APPDATA%\Python\Python314\Scripts\` |
+| Python | 3.14 | `C:\Python314\` |
+| JDK | 17.0.19 | `C:\Program Files\Microsoft\jdk-17.0.19.10-hotspot` |
+
+- Godot was installed with `winget install GodotEngine.GodotEngine`. Because winget ran without
+  admin rights it could not create the `godot` command alias, so **Godot is not on `PATH`** —
+  `scripts/lint.sh` locates it automatically, and `GODOT=/path/to/binary` still overrides.
+- gdtoolkit's executables live in the per-user Python scripts directory, which Git Bash does not put
+  on `PATH` either. `scripts/lint.sh` adds it itself.
+- For Android export, point *Editor Settings → Export → Android → Java SDK Path* at the JDK 17
+  directory above.
+
+> The project targets **Godot 4.5+**; 4.7.1 is the current stable and satisfies that. It imported
+> the project without rewriting `project.godot`, so no `config/features` bump was needed.
 
 ---
 
