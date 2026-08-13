@@ -152,6 +152,14 @@ func drain_stamina(amount: float) -> void:
 		guard_broken.emit()
 
 
+## Restore HP, capped at maximum. The flask's payload.
+func heal(amount: float) -> void:
+	if is_dead or amount <= 0.0:
+		return
+	health = minf(stats.max_health(), health + amount)
+	health_changed.emit(health, stats.max_health())
+
+
 ## Refund stamina, as a successful parry does.
 func gain_stamina(amount: float) -> void:
 	stamina = minf(stats.max_stamina(), stamina + amount)

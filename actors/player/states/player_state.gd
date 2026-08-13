@@ -41,6 +41,8 @@ func grounded_transitions() -> StringName:
 	var tapped := InputRouter.consume_dodge_tap()
 	if next == &"" and tapped and can_afford(player.combat_tuning.dodge_stamina):
 		next = Player.STATE_DODGE
+	elif next == &"" and Input.is_action_just_pressed(&"item_use") and GameState.flask_charges > 0:
+		next = Player.STATE_FLASK
 	elif next == &"" and Input.is_action_pressed(&"block"):
 		next = Player.STATE_BLOCK
 	elif next == &"" and not player.is_on_floor():

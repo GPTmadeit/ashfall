@@ -12,6 +12,61 @@ Newest entry at the top.
 
 ---
 
+## 2026-08-13 - Phase 3: Progression & persistence (partial)
+
+### Built
+
+- **`Progression`** - the cost curve as pure static functions, one place in the project.
+  `tests/test_progression.gd` *regenerates* the GDD's published table from the formula rather than
+  hardcoding it, so the code and the design document cannot silently diverge in either direction.
+- **`GameState`** - level, stats, Embers, flask, Ash Shards, world flags, boss defeats, bloodstain.
+  Plain `to_dict` / `from_dict`; no Resources or node references cross the boundary.
+- **`SaveMigrations`** - schema at **v2**, with a real v1 -> v2 migration. Pure Dictionary functions,
+  no file access, so a failed migration cannot corrupt anything on disk.
+- **`SaveSystem`** - gzip JSON, SHA-256 envelope, temp-file-then-rename, `.bak` rotation, backup
+  fallback on checksum failure, autosave on rest / death / `NOTIFICATION_APPLICATION_PAUSED`.
+- **The Ashen Flask** - `PlayerFlaskState`, 1.10 s committed, heal at 0.55 s, charge spent up front,
+  Ember-Bound potency scaling, Ash Shard capacity.
+- **Death loop** - `EventBus.player_died` -> bloodstain; `Bloodstain` reclaims on touch; dying again
+  destroys the first stain.
+- **`Wayshrine`** - rest, refill, respawn point, autosave.
+- **Ember credit** - `EventBus.enemy_died` -> `GameState`, so an enemy never calls the run directly.
+
+### Verified
+
+Lint green. **85 tests, 272 asserts, all passing.** Both spec anchors on the curve hold exactly
+(1 -> 2 = 90, 30 -> 31 = 16,658), the published cost and cumulative tables regenerate, and the
+Biome 1 economy solve lands the player at L12 from a full clear.
+
+### Deferred / suggested
+
+- **Stat allocation UI.** `GameState.allocate_point()` is implemented and tested; the *screen* is
+  not. Phase 7 owns UI and building a throwaway now would be building it twice.
+- **Enemy respawn on rest.** `EventBus.rested_at_wayshrine` is emitted and levels can listen, but no
+  level implements it - chunk-based level assembly is Phase 5, and the combat gym has no spawner.
+- **Bloodstain placement on load.** `GameState` records where it is; nothing yet instantiates the
+  scene into a level on entry. Also Phase 5.
+- **`actors/npc/`** now holds Wayshrine and Bloodstain, which are interactables rather than NPCs.
+  Suggest a `levels/props/` folder when Phase 5 formalises level content.
+
+### Uncertain / deviations
+
+1. **The checksum covers the payload *bytes*, not a nested object [deviation].** `TECH.md` showed
+   `payload` as a nested JSON object. Checksumming it that way cannot work: JSON has one number
+   type, so an integer 7 parses back as 7.0 and re-serialising never reproduces the original text -
+   **every load fails its own checksum.** The suite caught this on the first run. The payload is now
+   an embedded JSON string and the checksum covers exactly those bytes. `TECH.md` updated to match.
+2. **Acceptance criterion 5 (force-close mid-run, reopen correct) is unverified end-to-end.** The
+   save round-trip through a real file passes headless and the pause notification is wired, but
+   nobody has actually killed the app on a device. Same gap as Phases 1 and 2.
+3. **Phase 3 is partial, not complete.** The systems are done and tested; the Wayshrine UI and enemy
+   respawn are not. Reporting it honestly rather than marking the phase green on the systems alone.
+4. **v1 -> v2 is a genuine migration, not a demo.** v1 is the schema published in Phase 0; the flask
+   and gear were designed in Phase 0a, after it. A v1 save arrives with a **full** flask - reloading
+   into a run with no healing would be a silent unwinnable state rather than an obvious bug.
+
+---
+
 ## 2026-08-13 — Phase 2: Combat core
 
 ### Built

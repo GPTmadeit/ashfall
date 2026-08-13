@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://actors/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/tuning/tuning_movement.tres" id="2_tuning"]
@@ -26,6 +26,7 @@
 [ext_resource type="Script" path="res://actors/player/states/block_state.gd" id="24_block"]
 [ext_resource type="Script" path="res://actors/player/states/stagger_state.gd" id="25_stagger"]
 [ext_resource type="Script" path="res://actors/player/states/death_state.gd" id="26_death"]
+[ext_resource type="Script" path="res://actors/player/states/flask_state.gd" id="27_flask"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -165,3 +166,6 @@ script = ExtResource("25_stagger")
 
 [node name="Death" type="Node" parent="StateMachine"]
 script = ExtResource("26_death")
+
+[node name="Flask" type="Node" parent="StateMachine"]
+script = ExtResource("27_flask")

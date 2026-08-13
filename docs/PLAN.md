@@ -98,7 +98,7 @@ enough to argue with.
 
 ---
 
-## Phase 3 — Progression & persistence
+## Phase 3 — Progression & persistence ⚠️ *(systems done and tested; UI and respawn outstanding)*
 
 **Deliverables**
 - Stat system (Vigor / Endurance / Might / Finesse / Ember-Bound) with the derivations and the Vigor
@@ -121,6 +121,11 @@ enough to argue with.
 5. **Force-close the app mid-run and reopen to the correct state.**
 6. A hand-edited v1 save loads through the migration chain into the current version.
 7. A full clear of the test encounters pays out roughly the Embers §7.2b predicts.
+
+> **Status.** Progression, the save system with migrations, the flask, and the death loop are built
+> and covered by 85 passing tests. **Not done:** the stat-allocation UI (deferred to Phase 7, which
+> owns UI), enemy respawn on rest (needs Phase 5's level tooling), and bloodstain placement into a
+> loaded level. Criterion 5 is unverified on a device. See `DEV_LOG.md`.
 
 ---
 

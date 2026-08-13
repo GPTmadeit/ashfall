@@ -26,8 +26,14 @@ signal damage_dealt(target: Node, packet: DamagePacket, result: DamagePacket.Res
 ## An enemy died, carrying the Embers it dropped. Phase 3 credits the player from this.
 signal enemy_died(enemy: Node, embers: int)
 
-## The player died. Phase 3 starts the bloodstain flow here.
+## The player died. GameState drops the bloodstain from this.
 signal player_died(at: Vector3)
+
+## The player rested. Levels respawn their world enemies on this; bosses ignore it.
+signal rested_at_wayshrine(shrine_id: String)
+
+## Carried Embers changed, for the HUD.
+signal embers_changed(current: int)
 
 ## Autoload scripts deliberately omit [code]class_name[/code]: a global class sharing a name with
 ## an autoload singleton is a hard parse error in Godot 4. This is the one documented exception

@@ -29,6 +29,7 @@ const STATE_DODGE: StringName = &"Dodge"
 const STATE_BLOCK: StringName = &"Block"
 const STATE_STAGGER: StringName = &"Stagger"
 const STATE_DEATH: StringName = &"Death"
+const STATE_FLASK: StringName = &"Flask"
 
 ## Movement numbers. Without one the actor cannot move, so a missing resource is fatal and loud.
 @export var tuning: MovementTuning

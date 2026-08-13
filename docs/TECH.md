@@ -262,10 +262,11 @@ rather than quietly widening the window.
 ```json
 {
   "version": 1,
-  "checksum": "sha256:…",
+  "checksum": "sha256:… covers the payload string byte-for-byte",
   "written_at": "2026-08-13T00:00:00Z",
   "build": "0.0.1",
-  "payload": {
+  "payload": "<the block below, stored as an embedded JSON *string*>",
+  "_shape_of_that_string": {
     "player": { "level": 7, "stats": {…}, "hp": 240.0, "embers": 1204 },
     "flask":  { "charges": 4, "max_charges": 5, "base": 90, "ash_shards_found": ["village_well"] },
     "gear":   { "weapon": "ashen_longsword", "shield": "wooden_kite", "armour": "…", "lantern": 1 },
