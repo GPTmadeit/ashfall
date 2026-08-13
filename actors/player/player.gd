@@ -14,12 +14,21 @@ signal landed(fall_distance: float, damage: float)
 ## Fired whenever HP changes, so the debug overlay and later the HUD can react without polling.
 signal health_changed(current: float, maximum: float)
 
+## Emitted when a parry lands, carrying the attacker that was caught.
+signal parried(attacker: Node)
+
 const STATE_IDLE: StringName = &"Idle"
 const STATE_RUN: StringName = &"Run"
 const STATE_JUMP: StringName = &"Jump"
 const STATE_FALL: StringName = &"Fall"
 const STATE_LAND: StringName = &"Land"
 const STATE_LEDGE_GRAB: StringName = &"LedgeGrab"
+const STATE_ATTACK: StringName = &"Attack"
+const STATE_HEAVY: StringName = &"Heavy"
+const STATE_DODGE: StringName = &"Dodge"
+const STATE_BLOCK: StringName = &"Block"
+const STATE_STAGGER: StringName = &"Stagger"
+const STATE_DEATH: StringName = &"Death"
 
 ## Movement numbers. Without one the actor cannot move, so a missing resource is fatal and loud.
 @export var tuning: MovementTuning
@@ -36,14 +45,46 @@ const STATE_LEDGE_GRAB: StringName = &"LedgeGrab"
 ## Visual root, flipped on the Y axis to face the direction of travel.
 @export var body: Node3D
 
-## Placeholder until Phase 3 moves health onto the stat system.
-@export var max_health: float = 100.0
+@export_group("Combat")
+
+## Health, stamina, poise, and hitstop.
+@export var combatant: Combatant
+
+## Combat constants shared with every enemy.
+@export var combat_tuning: CombatTuning
+
+## Damageable volume. Its [member Hurtbox.invulnerable] flag is driven by the dodge i-frames.
+@export var hurtbox: Hurtbox
+
+## Attack volume, armed only during a move's active frames.
+@export var hitbox: Hitbox
+
+## Equipped weapon, supplying base damage and the scaling vector.
+@export var weapon: WeaponData
+
+## Equipped shield, supplying block absorption and stability.
+@export var shield: ShieldData
+
+## Light-attack chain, in order. Length defines the combo.
+@export var light_combo: Array[AttackMove] = []
+
+## Heavy attack, chargeable.
+@export var heavy_move: AttackMove
+
+## The move currently being swung, read by [method build_damage_packet].
+var active_move: AttackMove
+
+## Charge multiplier for the swing in progress.
+var active_charge: float = 1.0
+
+## True while the block state holds a guard up.
+var is_blocking: bool = false
+
+## Seconds since the block began, for the parry window.
+var block_elapsed: float = 0.0
 
 ## +1 facing screen-right, −1 facing screen-left. Never 0.
 var facing: int = 1
-
-## Current HP. Phase 1 only ever reduces this through fall damage.
-var health: float = 100.0
 
 ## Metres fallen since the apex of the current airborne period. Read by [Land] to size the recovery.
 var fall_distance: float = 0.0
@@ -61,7 +102,15 @@ func _ready() -> void:
 		Log.error("Player", "no MovementTuning assigned; falling back to defaults")
 		tuning = MovementTuning.new()
 
-	health = max_health
+	if combat_tuning == null:
+		combat_tuning = CombatTuning.new()
+	InputRouter.sprint_hold_threshold = tuning.sprint_hold_threshold
+
+	if combatant != null:
+		combatant.died.connect(_on_died)
+		combatant.poise_broken.connect(_on_poise_broken)
+		combatant.guard_broken.connect(_on_poise_broken)
+
 	floor_max_angle = deg_to_rad(tuning.max_slope_deg)
 	up_direction = Vector3.UP
 	_apex_height = global_position.y
@@ -74,10 +123,14 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Hitstop freezes this actor and only this actor. Gravity keeps running so a frozen airborne
+	# fighter does not hang in the air; the state machine is what pauses.
+	var running := combatant == null or combatant.tick(delta)
+
 	_tick_timers(delta)
 	_track_fall(delta)
 
-	if state_machine != null:
+	if state_machine != null and running:
 		state_machine.update(delta)
 
 	move_and_slide()
@@ -204,12 +257,102 @@ func ledge_point() -> Vector3:
 # --------------------------------------------------------------------------- damage
 
 
-## Apply [param amount] HP of damage. Phase 1's only source is a hard landing.
+## Apply [param amount] HP of damage directly, bypassing armour. Fall damage only.
 func take_damage(amount: float) -> void:
-	if amount <= 0.0:
+	if amount <= 0.0 or combatant == null:
 		return
-	health = maxf(0.0, health - amount)
-	health_changed.emit(health, max_health)
+	combatant.apply_damage(amount)
+	health_changed.emit(combatant.health, combatant.stats.max_health())
+
+
+## Current HP.
+func health() -> float:
+	return combatant.health if combatant != null else 0.0
+
+
+## Maximum HP.
+func max_health() -> float:
+	return combatant.stats.max_health() if combatant != null else 0.0
+
+
+# --------------------------------------------------------------------------- combat contract
+
+
+## Resolve an incoming hit. Called by [Hurtbox]; this is where parry, block, and poise are decided.
+##
+## Order matters and is not arbitrary: **parry beats block beats armour**. A parry is a strictly
+## better outcome than a block on the same input, so checking block first would make the parry
+## window unreachable.
+func receive_hit(packet: DamagePacket) -> DamagePacket.Result:
+	if combatant == null or combatant.is_dead:
+		return DamagePacket.Result.IMMUNE
+
+	if is_blocking and _is_facing(packet.source):
+		var window := combat_tuning.parry_window_for_touch(InputRouter.is_touch_active())
+		if block_elapsed <= window:
+			combatant.gain_stamina(combat_tuning.parry_stamina_gain)
+			# A direct call, not a bus signal: opening the riposte window is a command to the
+			# attacker, and the bus carries facts, never orders (CLAUDE.md §2).
+			if packet.source != null and packet.source.has_method(&"on_parried"):
+				packet.source.call(&"on_parried")
+			parried.emit(packet.source)
+			EventBus.attack_parried.emit(self, packet.source)
+			return DamagePacket.Result.PARRIED
+
+		var through := Damage.after_block(packet.amount, shield, packet.type)
+		var cost := Damage.block_stamina_cost(
+			packet.raw_amount, shield, combatant.stats.might, combat_tuning
+		)
+		combatant.drain_stamina(cost)
+		combatant.apply_damage(through)
+		return DamagePacket.Result.BLOCKED
+
+	combatant.apply_damage(packet.amount)
+	combatant.apply_poise_damage(packet.poise_damage)
+	if packet.hitstop > 0.0:
+		combatant.apply_hitstop(packet.hitstop)
+	EventBus.damage_dealt.emit(self, packet, DamagePacket.Result.HIT)
+	return DamagePacket.Result.HIT
+
+
+## Build the packet for the swing in progress. Called by [Hitbox] on overlap.
+##
+## Resolution is deferred to the defender: this fills in raw damage and lets the target apply its
+## own defence and resistances, because only it knows them.
+func build_damage_packet() -> DamagePacket:
+	if active_move == null or weapon == null:
+		return null
+
+	var raw := Damage.raw_damage(
+		weapon, combatant.stats, active_move.damage_multiplier, active_charge, 1.0
+	)
+	var packet := DamagePacket.create(raw, raw, weapon.damage_type, self, global_position)
+	if active_move.override_damage_type:
+		packet.type = active_move.damage_type
+	packet.poise_damage = (
+		INF
+		if active_move.breaks_poise_at(active_move.charge_max) and active_charge > 1.0
+		else active_move.poise_damage
+	)
+	packet.hitstop = combat_tuning.hitstop_for(active_move.stamina_cost >= 25.0, false)
+	return packet
+
+
+## True when [param other] stands on the side this actor faces.
+func _is_facing(other: Node) -> bool:
+	var node := other as Node3D
+	if node == null:
+		return true
+	return signf(node.global_position.x - global_position.x) == signf(float(facing))
+
+
+func _on_died() -> void:
+	state_machine.transition_to(STATE_DEATH)
+
+
+func _on_poise_broken() -> void:
+	if not combatant.is_dead:
+		state_machine.transition_to(STATE_STAGGER)
 
 
 # --------------------------------------------------------------------------- internals

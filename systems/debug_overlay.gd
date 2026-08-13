@@ -123,15 +123,18 @@ func _compose() -> String:
 		return "\n".join(lines)
 
 	var machine := _player.state_machine
+	var fighter := _player.combatant
 	var motion := (
-		"state %s   vel (%.2f, %.2f)   floor %s   hp %.0f/%.0f"
+		"state %s   vel (%.2f, %.2f)   floor %s   hp %.0f/%.0f   sta %.0f   poise %.0f"
 		% [
 			machine.current_state_name() if machine != null else &"-",
 			_player.velocity.x,
 			_player.velocity.y,
 			_flag(_player.is_on_floor()),
-			_player.health,
-			_player.max_health,
+			_player.health(),
+			_player.max_health(),
+			fighter.stamina if fighter != null else 0.0,
+			fighter.poise if fighter != null else 0.0,
 		]
 	)
 	var forgiveness := (

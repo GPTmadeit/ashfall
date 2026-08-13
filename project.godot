@@ -14,7 +14,7 @@ config/name="Ashfall"
 config/description="2.5D medieval dark-fantasy action game."
 config/version="0.0.1"
 config/features=PackedStringArray("4.5", "Mobile")
-run/main_scene="res://levels/test/movement_gym.tscn"
+run/main_scene="res://levels/test/combat_gym.tscn"
 run/max_fps=60
 boot_splash/bg_color=Color(0.03, 0.03, 0.04, 1)
 boot_splash/show_image=false
@@ -119,6 +119,17 @@ debug_overlay={
 ]
 }
 
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="player_body"
+3d_physics/layer_3="enemy_body"
+3d_physics/layer_4="player_hitbox"
+3d_physics/layer_5="player_hurtbox"
+3d_physics/layer_6="enemy_hitbox"
+3d_physics/layer_7="enemy_hurtbox"
+3d_physics/layer_8="interactable"
+
 [physics]
 
 3d/default_gravity=22.0
@@ -133,3 +144,7 @@ anti_aliasing/quality/msaa_3d=2
 scaling_3d/mode=0
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/gut/plugin.cfg")

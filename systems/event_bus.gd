@@ -11,7 +11,23 @@ extends Node
 ## [br]- A system may emit on the bus and listen on the bus, but must never assume another
 ##   listener exists. No return values, no ordering guarantees.
 ##
-## Signals are declared here as each phase needs them. Phase 0 intentionally declares none.
+## Signals are declared here as each phase needs them.
+
+## A defender caught an attacker inside the parry window. Phase 8 hangs the audio sting off this;
+## Phase 7, the haptic pulse.
+signal attack_parried(defender: Node, attacker: Node)
+
+## An actor's poise pool emptied and it entered stagger.
+signal poise_broken(actor: Node)
+
+## Damage was resolved against an actor. Damage numbers listen; nothing acts on it.
+signal damage_dealt(target: Node, packet: DamagePacket, result: DamagePacket.Result)
+
+## An enemy died, carrying the Embers it dropped. Phase 3 credits the player from this.
+signal enemy_died(enemy: Node, embers: int)
+
+## The player died. Phase 3 starts the bloodstain flow here.
+signal player_died(at: Vector3)
 
 ## Autoload scripts deliberately omit [code]class_name[/code]: a global class sharing a name with
 ## an autoload singleton is a hard parse error in Godot 4. This is the one documented exception

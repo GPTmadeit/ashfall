@@ -27,9 +27,14 @@ const MIN_TOUCH_GAP_MM: float = 2.0
 ## Fallback DPI when the platform will not report one (desktop, some emulators).
 const FALLBACK_DPI: int = 96
 
+## Hold time separating a roll from a sprint, seconds. Set from [MovementTuning] on ready.
+var sprint_hold_threshold: float = 0.18
+
 var _device: Device = Device.KEYBOARD
 var _touch_move_axis: float = 0.0
 var _dodge_held_for: float = 0.0
+var _dodge_was_pressed: bool = false
+var _dodge_tap_pending: bool = false
 
 
 func _ready() -> void:
@@ -39,10 +44,16 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	# Tracked here rather than in the player so that every consumer of "is sprinting" agrees, and so
 	# the timer keeps running across a state transition.
-	if Input.is_action_pressed(&"dodge"):
+	var pressed := Input.is_action_pressed(&"dodge")
+	if pressed:
 		_dodge_held_for += delta
-	else:
+	elif _dodge_was_pressed:
+		# Released. A short hold was a roll; a long one was a sprint that has now ended. Rolling on
+		# release rather than on press is what lets one button mean both.
+		if _dodge_held_for < sprint_hold_threshold:
+			_dodge_tap_pending = true
 		_dodge_held_for = 0.0
+	_dodge_was_pressed = pressed
 
 
 func _input(event: InputEvent) -> void:
@@ -70,6 +81,20 @@ func move_axis() -> float:
 ## which Phase 2 will claim.
 func is_sprinting(threshold: float) -> bool:
 	return _dodge_held_for >= threshold
+
+
+## True once after the dodge button is released inside the tap window, then cleared. A roll fires on
+## release so the same button can mean sprint when held.
+func consume_dodge_tap() -> bool:
+	if not _dodge_tap_pending:
+		return false
+	_dodge_tap_pending = false
+	return true
+
+
+## Seconds the dodge button has been held, 0 when released.
+func dodge_hold_time() -> float:
+	return _dodge_held_for
 
 
 ## The input device last used.

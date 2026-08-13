@@ -3,18 +3,22 @@
 #
 #   ./scripts/test.sh
 #
-# Runs headless and exits non-zero on the first failing suite.
+# Runs headless and exits non-zero if any suite fails.
 #
-# Phase 1 runs tests/MovementCheck.tscn, an interim harness that drives the player through the
-# movement table and asserts the tuned values. Phase 2 replaces it with GUT; keep the invocation
-# contract (headless, exit code) identical so this script stays a one-line change.
+#   GUT unit suite       tests/test_*.gd  — pure logic: damage, scheduler, stats
+#   MovementCheck.tscn   the movement table from docs/GDD.md §5
+#   CombatCheck.tscn     combat wiring and the attack-token cap under live AI
+#
+# The unit suites prove the maths; the scene checks prove the numbers survive the trip through the
+# scene tree. Both are needed — every Phase 1 and Phase 2 bug found so far lived in exactly one of
+# those two places and was invisible from the other.
 
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-# Same discovery as lint.sh: neither Godot nor gdtoolkit is on PATH under Git Bash.
+# Same discovery as lint.sh: Godot is not on PATH under Git Bash.
 find_godot() {
   [ -n "${GODOT:-}" ] && { printf '%s' "$GODOT"; return; }
   command -v godot >/dev/null 2>&1 && { printf 'godot'; return; }
@@ -40,25 +44,51 @@ fi
 
 FAILED=0
 
-run_suite() {
-  local scene="$1"
-  printf '\n%s==> %s%s\n' "$YEL" "$scene" "$OFF"
-  if [ ! -f "${scene#res://}" ]; then
-    printf '%s[SKIP]%s %s does not exist yet\n' "$YEL" "$OFF" "$scene"
-    return
-  fi
-  "$GODOT" --headless --path . "$scene" 2>&1 | tr -d '\r'
-  local status="${PIPESTATUS[0]}"
-  if [ "$status" -ne 0 ]; then
-    printf '%s[FAIL]%s %s exited %d\n' "$RED" "$OFF" "$scene" "$status"
+# Every invocation is wrapped in `timeout` with stdin closed. Godot under --headless will block
+# indefinitely waiting on a console it does not have, and a gate that hangs is worse than one that
+# fails: it takes the run down with no output at all.
+SUITE_TIMEOUT="${SUITE_TIMEOUT:-180}"
+
+report() {
+  local label="$1" status="$2"
+  if [ "$status" -eq 124 ]; then
+    printf '%s[FAIL]%s %s timed out after %ss\n' "$RED" "$OFF" "$label" "$SUITE_TIMEOUT"
+    FAILED=1
+  elif [ "$status" -ne 0 ]; then
+    printf '%s[FAIL]%s %s exited %d\n' "$RED" "$OFF" "$label" "$status"
     FAILED=1
   else
-    printf '%s[ OK ]%s %s\n' "$GRN" "$OFF" "$scene"
+    printf '%s[ OK ]%s %s\n' "$GRN" "$OFF" "$label"
   fi
 }
 
-run_suite "res://tests/MovementCheck.tscn"
+# ------------------------------------------------------------------ unit suite
+printf '\n%s==> GUT unit suite%s\n' "$YEL" "$OFF"
+out="$(timeout "$SUITE_TIMEOUT" "$GODOT" --headless --path . \
+  -s addons/gut/gut_cmdln.gd -gdir=res://tests -gprefix=test_ -gsuffix=.gd -gexit \
+  </dev/null 2>&1 | tr -d '\r')"
+status=$?
+printf '%s\n' "$out" | grep -E 'Scripts|Tests|Passing|Asserts|failing|All tests|ERROR'
+if printf '%s' "$out" | grep -q 'All tests passed'; then
+  report "GUT unit suite" "$status"
+else
+  report "GUT unit suite" 1
+fi
 
+# ---------------------------------------------------------------- scene checks
+for scene in res://tests/MovementCheck.tscn res://tests/CombatCheck.tscn; do
+  printf '\n%s==> %s%s\n' "$YEL" "$scene" "$OFF"
+  if [ ! -f "${scene#res://}" ]; then
+    printf '%s[SKIP]%s does not exist yet\n' "$YEL" "$OFF"
+    continue
+  fi
+  out="$(timeout "$SUITE_TIMEOUT" "$GODOT" --headless --path . "$scene" </dev/null 2>&1 | tr -d '\r')"
+  status=$?
+  printf '%s\n' "$out" | grep -E '^\s+(PASS|FAIL)|^--- '
+  report "$scene" "$status"
+done
+
+# ---------------------------------------------------------------------- verdict
 printf '\n'
 if [ "$FAILED" -ne 0 ]; then
   printf '%stest gate FAILED%s\n' "$RED" "$OFF"

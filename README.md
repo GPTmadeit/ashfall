@@ -12,7 +12,7 @@ away. The world does not get darker as you descend — it gets **wrong**.
 | **Language** | GDScript, statically typed |
 | **Target** | Android 16 (API 36), landscape, 1080×2400, mid-tier Snapdragon 7-series / Dimensity 8000-class |
 | **Performance** | 60 FPS target, 30 FPS floor on low tier |
-| **Status** | **Phase 1 complete** — movement, camera, touch controls, and the movement gym. Not yet run on a device. |
+| **Status** | **Phase 2 complete** — combat core: hitboxes, combos, dodge, block/parry, poise, the Husk, and the attack-token scheduler. Not yet run on a device. |
 
 ---
 
@@ -67,7 +67,7 @@ away. The world does not get darker as you descend — it gets **wrong**.
 1. Open Godot 4.5, **Import**, and select this folder's `project.godot`.
 2. The renderer is already set to **Mobile** — do not change it. Forward+-only features are
    permanently out of scope (`CLAUDE.md §4.1`).
-3. Press **F5** to run. The main scene is `levels/test/movement_gym.tscn`. **F3** toggles the debug
+3. Press **F5** to run. The main scene is `levels/test/combat_gym.tscn`; `movement_gym.tscn` is still there for movement work. **F3** toggles the debug
    overlay.
 
 Every scene in this project is required to run standalone on **F6**. If one crashes in isolation, it
@@ -118,9 +118,16 @@ compiles without project context and reports every autoload reference as an unde
 ./scripts/test.sh
 ```
 
-Runs headless and exits non-zero on failure. Phase 1 drives `tests/MovementCheck.tscn`, which
-measures the player against the movement table in `docs/GDD.md §5` — jump apex, coyote window, jump
-buffer, and fall damage. GUT replaces it in Phase 2; the invocation contract stays the same.
+Runs headless and exits non-zero on failure. Three suites:
+
+| Suite | Proves |
+|---|---|
+| **GUT** `tests/test_*.gd` | Pure logic — damage formula, mitigation curve, block model, attack-token scheduler, stat derivations. Every worked example in the GDD is asserted. |
+| `tests/MovementCheck.tscn` | The movement table — jump apex, coyote window, jump buffer, fall damage. |
+| `tests/CombatCheck.tscn` | The wiring — that damage survives Hitbox → DamagePacket → Hurtbox intact, and that the token cap holds against live AI. |
+
+Every invocation is wrapped in `timeout` with stdin closed: headless Godot will block forever waiting
+on a console it does not have, and a gate that hangs is worse than one that fails.
 
 ---
 

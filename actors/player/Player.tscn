@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://actors/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/tuning/tuning_movement.tres" id="2_tuning"]
@@ -9,6 +9,23 @@
 [ext_resource type="Script" path="res://actors/player/states/fall_state.gd" id="7_fall"]
 [ext_resource type="Script" path="res://actors/player/states/land_state.gd" id="8_land"]
 [ext_resource type="Script" path="res://actors/player/states/ledge_grab_state.gd" id="9_ledge"]
+[ext_resource type="Script" path="res://combat/combatant.gd" id="10_combatant"]
+[ext_resource type="Script" path="res://combat/hitbox.gd" id="11_hitbox"]
+[ext_resource type="Script" path="res://combat/hurtbox.gd" id="12_hurtbox"]
+[ext_resource type="Resource" path="res://data/tuning/tuning_combat.tres" id="13_ctuning"]
+[ext_resource type="Resource" path="res://data/stats/player_start_stats.tres" id="14_stats"]
+[ext_resource type="Resource" path="res://data/items/ashen_longsword.tres" id="15_weapon"]
+[ext_resource type="Resource" path="res://data/items/wooden_kite.tres" id="16_shield"]
+[ext_resource type="Resource" path="res://data/moves/light_1.tres" id="17_l1"]
+[ext_resource type="Resource" path="res://data/moves/light_2.tres" id="18_l2"]
+[ext_resource type="Resource" path="res://data/moves/light_3.tres" id="19_l3"]
+[ext_resource type="Resource" path="res://data/moves/heavy.tres" id="20_heavy"]
+[ext_resource type="Script" path="res://actors/player/states/attack_state.gd" id="21_attack"]
+[ext_resource type="Script" path="res://actors/player/states/heavy_state.gd" id="22_heavy"]
+[ext_resource type="Script" path="res://actors/player/states/dodge_state.gd" id="23_dodge"]
+[ext_resource type="Script" path="res://actors/player/states/block_state.gd" id="24_block"]
+[ext_resource type="Script" path="res://actors/player/states/stagger_state.gd" id="25_stagger"]
+[ext_resource type="Script" path="res://actors/player/states/death_state.gd" id="26_death"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -23,11 +40,18 @@ material = SubResource("StandardMaterial3D_placeholder")
 radius = 0.35
 height = 1.8
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_hit"]
+size = Vector3(1.4, 1.2, 1.0)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurt"]
+radius = 0.4
+height = 1.8
+
 [sub_resource type="BoxMesh" id="BoxMesh_facing"]
 material = SubResource("StandardMaterial3D_placeholder")
 size = Vector3(0.36, 0.12, 0.12)
 
-[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("state_machine", "ledge_wall_ray", "ledge_floor_ray", "body")]
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("state_machine", "ledge_wall_ray", "ledge_floor_ray", "body", "combatant", "hurtbox", "hitbox")]
 collision_layer = 2
 collision_mask = 1
 floor_snap_length = 0.3
@@ -37,7 +61,14 @@ state_machine = NodePath("StateMachine")
 ledge_wall_ray = NodePath("LedgeWallRay")
 ledge_floor_ray = NodePath("LedgeFloorRay")
 body = NodePath("Body")
-max_health = 100.0
+combatant = NodePath("Combatant")
+combat_tuning = ExtResource("13_ctuning")
+hurtbox = NodePath("Hurtbox")
+hitbox = NodePath("Hitbox")
+weapon = ExtResource("15_weapon")
+shield = ExtResource("16_shield")
+light_combo = Array[Resource]([ExtResource("17_l1"), ExtResource("18_l2"), ExtResource("19_l3")])
+heavy_move = ExtResource("20_heavy")
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -63,6 +94,37 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.7, 0)
 target_position = Vector3(0, -0.8, 0)
 collide_with_areas = false
 
+[node name="Combatant" type="Node" parent="."]
+script = ExtResource("10_combatant")
+stats = ExtResource("14_stats")
+tuning = ExtResource("13_ctuning")
+max_poise = 60.0
+defense = 25.0
+use_enemy_poise_profile = false
+
+[node name="Hurtbox" type="Area3D" parent="." node_paths=PackedStringArray("actor")]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+script = ExtResource("12_hurtbox")
+actor = NodePath("..")
+
+[node name="HurtShape" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_hurt")
+
+[node name="Hitbox" type="Area3D" parent="." node_paths=PackedStringArray("actor", "shape")]
+collision_layer = 8
+collision_mask = 64
+monitoring = false
+script = ExtResource("11_hitbox")
+actor = NodePath("..")
+shape = NodePath("HitShape")
+
+[node name="HitShape" type="CollisionShape3D" parent="Hitbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 1, 0)
+shape = SubResource("BoxShape3D_hit")
+
 [node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("actor", "initial_state")]
 script = ExtResource("3_machine")
 actor = NodePath("..")
@@ -85,3 +147,21 @@ script = ExtResource("8_land")
 
 [node name="LedgeGrab" type="Node" parent="StateMachine"]
 script = ExtResource("9_ledge")
+
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("21_attack")
+
+[node name="Heavy" type="Node" parent="StateMachine"]
+script = ExtResource("22_heavy")
+
+[node name="Dodge" type="Node" parent="StateMachine"]
+script = ExtResource("23_dodge")
+
+[node name="Block" type="Node" parent="StateMachine"]
+script = ExtResource("24_block")
+
+[node name="Stagger" type="Node" parent="StateMachine"]
+script = ExtResource("25_stagger")
+
+[node name="Death" type="Node" parent="StateMachine"]
+script = ExtResource("26_death")

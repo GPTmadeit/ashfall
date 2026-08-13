@@ -60,7 +60,7 @@ enough to argue with.
 
 ---
 
-## Phase 2 — Combat core
+## Phase 2 — Combat core ✅ *(code complete; device + latency check outstanding)*
 
 **Deliverables**
 - `combat/`: `Hitbox`, `Hurtbox`, `DamagePacket`, `StatusEffect` base.
@@ -90,6 +90,11 @@ enough to argue with.
 6. `./scripts/test.sh` green.
 
 **Explicitly out of scope:** XP, Embers, death, saving, other enemies.
+
+> **Status.** Criteria 1–4 and 6 verified headless by the GUT suite plus `tests/CombatCheck.tscn`.
+> Criterion 5 (**measured p90 touch latency**) is **outstanding — it requires a device**, and the
+> shipped `parry_window_touch = 0.24` remains the unvalidated estimate. Hit flash also waits on the
+> Phase 4 shader. See `DEV_LOG.md`.
 
 ---
 

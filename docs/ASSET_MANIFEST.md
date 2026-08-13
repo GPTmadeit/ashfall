@@ -27,6 +27,7 @@ Poly Haven). It must be complete enough to source assets from without opening th
 
 | ID | Placeholder | Needs | Tris | Textures | Mats | Anims | Phase | Status |
 |---|---|---|---|---|---|---|---|---|
+| `char_husk` | `CapsuleMesh` h 1.7 / r 0.35 + facing nub, brown `StandardMaterial3D` | Husk enemy model, rigged | ≤ 5,000 | albedo + normal + ORM, 1024² shared with the biome atlas | ≤ 2 | ~14 | 2 | `placeholder` |
 | `char_player` | `CapsuleMesh` h 1.8 / r 0.35 + a `BoxMesh` facing nub, grey `StandardMaterial3D` | Player character model, rigged, humanoid | ≤ 8,000 | albedo + normal + ORM, 1024² atlas | ≤ 3 | 32 (see `ANIMATIONS.md`) | 1 | `placeholder` |
 
 The facing nub is a deliberate stand-in for the *readability* the real silhouette must provide: at
@@ -54,6 +55,8 @@ the 3.5 m sprint gap, the 5.5 m impossible gap, the 5.6 m ledge wall, and the 11
 | ID | Placeholder | Needs | Format | Phase | Status |
 |---|---|---|---|---|---|
 | `ui_touch_glyphs` | `^` and `»` drawn as text in `TouchButton` | Real action icons, legible at 9 mm on a sunlit phone | SVG → atlas | 1 | `placeholder` |
+| `vfx_hit_flash` | **absent** — `character_toon_pbr.hit_flash` does not exist until Phase 4 | The white-lerp flash on every hit | shader uniform | 2 | `blocked on Phase 4` |
+| `ui_damage_numbers` | `Label3D` with the default font | Styled numerals, legible at arm's length | font + outline | 2 | `placeholder` |
 | `ui_joystick_ring` | `draw_arc` / `draw_circle` primitives | Styled stick base + knob art | SVG → atlas | 1 | `placeholder` |
 
 ## Textures, LUTs & VFX

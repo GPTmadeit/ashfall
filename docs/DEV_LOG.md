@@ -12,6 +12,71 @@ Newest entry at the top.
 
 ---
 
+## 2026-08-13 — Phase 2: Combat core
+
+### Built
+
+- **Combat vocabulary** (`combat/`): `DamagePacket`, `Hitbox`, `Hurtbox`, `AttackMove`,
+  `StatusEffect` base, `Combatant`, `AttackScheduler`, `EncounterDirector`. Player and enemy scenes
+  know only these — neither can name the other's scene.
+- **`Damage`** (`systems/damage.gd`) — the whole formula as pure static functions. No nodes, so every
+  number the combat system produces is reproducible headless from data.
+- **`Combatant`** — health, stamina, poise, and per-actor hitstop, composed into both the player and
+  every enemy so one implementation of the rules serves both.
+- **Data model**: `CombatTuning`, `WeaponData` (letter-grade scaling vector), `ShieldData`,
+  `EnemyData`, `StatBlock`, plus the authored `.tres` — Ashen Longsword, Wooden Kite, six attack
+  moves, Husk stats and data.
+- **Player combat**: 3-hit light chain driven by index off one state, chargeable heavy, dodge with
+  i-frames, block with the shield model, parry, stagger, death.
+- **Husk** — the full AI state machine, entirely `.tres`-driven.
+- **Attack tokens** — `EncounterDirector` owns one scheduler per level.
+- **Pooled damage numbers**, pre-allocated, listening on `EventBus`.
+- **GUT 9.6.1** vendored; 41 unit tests, 78 asserts. `tests/CombatCheck.tscn` for integration.
+- **Named collision layers** (flagged as owed since Phase 0).
+
+### Verified
+
+Lint green. Test gate green: 41/41 GUT, MovementCheck 10/10, CombatCheck 12/12. Damage through the
+full scene-tree path lands on **43.1855** — the GDD's worked example to four decimals. Riposte
+**95.0081** against a predicted 95.0129. The token cap held at exactly 2 across 900 frames of live
+three-Husk AI, and the test asserts the cap was *reached*, so it cannot pass by never being stressed.
+
+### Deferred / suggested
+
+- **Hit flash** — needs `character_toon_pbr.hit_flash`, which does not exist until Phase 4. The
+  hitstop it accompanies is implemented. Logged in `ASSET_MANIFEST.md` as blocked, not forgotten.
+- **Concrete status effects** — base class only, per the phase boundary. Rot and bleed arrive in
+  Phase 6 with the enemies that inflict them.
+- **`data/moves/`** is a new folder under `data/`, not in the `CLAUDE.md §5` layout. Attack moves are
+  data and had nowhere else to live. Suggest folding it into the documented layout.
+- **Enemy hurtbox `monitorable` is toggled off on death** rather than the corpse dissolving. Phase 4.
+
+### Uncertain / deviations
+
+1. **`Player.health` and `max_health` became methods.** The `Combatant` owns the pools now. This
+   silently broke `tests/movement_check.gd`, which was assigning to what is now a method — caught
+   only because the test gate hung rather than failed. **The lesson is the gate design, not the
+   rename:** a suite that hangs takes the run down with no output. `scripts/test.sh` now wraps every
+   invocation in `timeout` with stdin closed, and reports a timeout distinctly from a failure.
+2. **Sprint is a held dodge, and the roll now fires on button *release*.** Souls-accurate, and the
+   only way one button serves both, but it adds up to 0.18 s of latency before a roll starts. Worth
+   feeling on the device before accepting; the alternative is a separate sprint action the spec's
+   input map does not have.
+3. **`parry_window_touch = 0.24` is still an estimate.** The instrumentation described in
+   `TECH.md §6` cannot run without a device. Acceptance criterion 5 is **unmet**.
+4. **Enemy attack selection is `randi()` over the moveset.** Fine for a one-move Husk; the Warden and
+   Cadwyn need weighted, range-aware selection. Phase 6.
+5. **`Combatant` no longer self-initialises when its stats come from a parent.** Children are ready
+   before parents in Godot, so an enemy configuring its combatant in `_ready` always ran too late —
+   `configure()` is now explicit. The old code errored on every correctly-built enemy.
+6. **The attack-token score is proximity plus a facing bonus.** It satisfies "best approach angle,
+   not nearest", but the weighting is a guess and will want tuning once there are enemies with
+   genuinely different ranges.
+7. **Not verified on device.** Same gap as Phase 1, now larger: combat timing, touch latency, and
+   frame cost under three active enemies are all unmeasured on real hardware.
+
+---
+
 ## 2026-08-13 — Phase 1: Movement, camera, controls, greybox
 
 ### Built

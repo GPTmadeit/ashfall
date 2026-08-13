@@ -26,6 +26,7 @@ var _coyote_frames: int = 0
 var _saw_coyote: bool = false
 var _landed_distance: float = 0.0
 var _landed_damage: float = 0.0
+var _health_before_fall: float = 0.0
 
 
 func _ready() -> void:
@@ -98,11 +99,14 @@ func _physics_process(_delta: float) -> void:
 			if player.state_machine.current_state_name() == Player.STATE_JUMP:
 				_assert(true, "buffered jump fires on the landing frame")
 				_teleport(Vector3(8.0, 11.0, 0.0))
-				player.health = player.max_health
+				player.combatant.reset()
+				_health_before_fall = player.health()
 				_advance(Phase.FALL)
 			elif _frame >= 120:
 				_assert(false, "buffered jump fires on the landing frame")
 				_teleport(Vector3(8.0, 11.0, 0.0))
+				player.combatant.reset()
+				_health_before_fall = player.health()
 				_advance(Phase.FALL)
 
 		Phase.FALL:
@@ -115,7 +119,9 @@ func _physics_process(_delta: float) -> void:
 					0.01
 				)
 				_assert(_landed_damage > 0.0, "an 11 m drop exceeds the 6 m threshold and hurts")
-				_assert_close("health after fall", player.health, 100.0 - _landed_damage, 0.01)
+				_assert_close(
+					"health after fall", player.health(), _health_before_fall - _landed_damage, 0.01
+				)
 				_advance(Phase.DONE)
 			elif _frame >= 240:
 				_assert(false, "player landed within 4 s")
