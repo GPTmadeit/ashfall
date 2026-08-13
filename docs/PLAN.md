@@ -28,7 +28,7 @@ enough to argue with.
 
 ---
 
-## Phase 1 — Movement, camera, controls, greybox
+## Phase 1 — Movement, camera, controls, greybox ✅ *(code complete; device check outstanding)*
 
 **Deliverables**
 - `actors/player/Player.tscn` + controller implementing the full movement table from `GDD.md §5`.
@@ -53,6 +53,10 @@ enough to argue with.
 6. `Player.tscn` runs standalone on F6.
 
 **Explicitly out of scope:** combat, enemies, health, any UI beyond the debug overlay.
+
+> **Status.** Criteria 2, 3, 5, and 6 verified headless by `tests/MovementCheck.tscn`. Criteria 1
+> (60 FPS on device) and 4 (9 mm targets on a real panel) are **outstanding — no Android hardware
+> has been attached.** The touch layer has never received a real finger. See `DEV_LOG.md`.
 
 ---
 

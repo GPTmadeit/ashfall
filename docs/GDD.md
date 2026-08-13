@@ -101,7 +101,7 @@ a script.
 | Ground accel / decel | 45 / 60 m/s² |
 | Air control | 35 % of ground accel (15.75 m/s²) **[derived]** |
 | Jump apex height | 2.2 m |
-| Jump initial velocity | 9.84 m/s **[derived]** — `sqrt(2 × 22.0 × 2.2)` |
+| Jump initial velocity | **10.022 m/s** **[derived]** — see the integrator note below |
 | Gravity | 22 m/s²; **×1.6 when falling** (35.2 m/s²) |
 | Coyote time | 0.12 s |
 | Jump buffer | 0.15 s |
@@ -115,6 +115,29 @@ a script.
 Jump feel is defined by coyote time + buffer working *together*: a buffered jump pressed up to
 0.15 s before landing fires on the landing frame; a coyote jump up to 0.12 s after leaving a ledge
 still fires. Both must be verifiable in the movement gym.
+
+#### Jump velocity is integrator-corrected, not textbook
+
+`sqrt(2 · g · h)` = **9.8387 m/s** is the launch velocity for *continuous* motion. We integrate in
+discrete 60 Hz steps with gravity applied before the move, so every step travels at the velocity
+from the **end** of its interval rather than the middle. Summing the discrete series gives a real
+apex of **2.118 m** — a 3.7 % shortfall that looks perfectly correct on screen and would only ever
+surface as "the jump feels slightly short."
+
+Adding back half a step of gravity makes each step travel at its midpoint velocity, which is exact
+for constant acceleration:
+
+```
+v0 = sqrt(2 · g · h) + g · Δt / 2
+   = 9.8387 + 22.0 / 120
+   = 10.0220 m/s          → measured apex 2.2012 m
+```
+
+`MovementTuning.jump_velocity()` derives this from `Engine.physics_ticks_per_second`, so changing
+the physics rate re-derives it rather than silently changing the jump height.
+
+**This is why `tests/MovementCheck.tscn` exists.** Phase 1's acceptance criteria are numeric, and
+this class of error is invisible to playtesting.
 
 ---
 

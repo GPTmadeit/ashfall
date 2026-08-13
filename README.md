@@ -12,7 +12,7 @@ away. The world does not get darker as you descend — it gets **wrong**.
 | **Language** | GDScript, statically typed |
 | **Target** | Android 16 (API 36), landscape, 1080×2400, mid-tier Snapdragon 7-series / Dimensity 8000-class |
 | **Performance** | 60 FPS target, 30 FPS floor on low tier |
-| **Status** | **Phase 0** — foundations only. No gameplay code yet. |
+| **Status** | **Phase 1 complete** — movement, camera, touch controls, and the movement gym. Not yet run on a device. |
 
 ---
 
@@ -67,8 +67,8 @@ away. The world does not get darker as you descend — it gets **wrong**.
 1. Open Godot 4.5, **Import**, and select this folder's `project.godot`.
 2. The renderer is already set to **Mobile** — do not change it. Forward+-only features are
    permanently out of scope (`CLAUDE.md §4.1`).
-3. Press **F5** to run. *(No main scene is set until Phase 1; F5 will ask you to pick one. Run a
-   scene directly with **F6** instead.)*
+3. Press **F5** to run. The main scene is `levels/test/movement_gym.tscn`. **F3** toggles the debug
+   overlay.
 
 Every scene in this project is required to run standalone on **F6**. If one crashes in isolation, it
 is broken even if the game runs.
@@ -109,7 +109,18 @@ Runs `gdformat --check`, `gdlint`, and `godot --headless --check-only` over ever
 Run it from **Git Bash** on Windows. Steps whose tool is missing are skipped with a warning rather
 than failing, so a partial toolchain still gives you partial signal.
 
-`scripts/test.sh` (GUT, headless) arrives with the first unit tests in Phase 2.
+The engine step is a **full project import**, not a per-file `--check-only` pass — the latter
+compiles without project context and reports every autoload reference as an undefined identifier.
+
+## Test
+
+```bash
+./scripts/test.sh
+```
+
+Runs headless and exits non-zero on failure. Phase 1 drives `tests/MovementCheck.tscn`, which
+measures the player against the movement table in `docs/GDD.md §5` — jump apex, coyote window, jump
+buffer, and fall damage. GUT replaces it in Phase 2; the invocation contract stays the same.
 
 ---
 

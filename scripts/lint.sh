@@ -87,28 +87,26 @@ else
   gdlint "${GD_FILES[@]}" && ok "lint clean" || fail "gdlint reported problems"
 fi
 
-# ------------------------------------------------- godot parse / type check
-# --check-only parses and type-checks a single script without running it. Looping is slower
-# than one editor import pass but attributes errors to a specific file, which is what we want
-# out of a gate.
-step "godot --check-only"
+# --------------------------------------------------- godot project validation
+# A full project import, not a per-file --check-only pass.
+#
+# --check-only --script compiles one file with no project context, so every autoload reference
+# ("InputRouter", "QualityManager") reads as an undefined identifier and the gate drowns in false
+# positives. Importing validates each script the way the game actually loads it: autoloads
+# registered, global classes resolved, scenes instantiated. It is also what caught the real Phase 1
+# breakages -- a shadowed parameter, a class_name colliding with a native type, and unresolved node
+# path exports.
+step "godot project validation"
 if ! command -v "$GODOT" >/dev/null 2>&1 && [ ! -x "$GODOT" ]; then
   skip "godot binary not found — set GODOT=/path/to/Godot_v4.5-stable_*"
-elif [ "${#GD_FILES[@]}" -eq 0 ]; then
-  skip "nothing to check"
 else
-  PARSE_FAILED=0
-  for f in "${GD_FILES[@]}"; do
-    if ! out="$("$GODOT" --headless --path . --check-only --script "$f" 2>&1)"; then
-      printf '%s\n' "$out"
-      PARSE_FAILED=1
-    elif printf '%s' "$out" | grep -qiE 'SCRIPT ERROR|Parse Error|ERROR:'; then
-      printf '%s\n%s\n' "$f" "$out"
-      PARSE_FAILED=1
-    fi
-  done
-  [ "$PARSE_FAILED" -eq 0 ] && ok "all scripts parse and type-check" \
-    || fail "engine reported script errors"
+  out="$("$GODOT" --headless --path . --import 2>&1 | tr -d '\r')"
+  if printf '%s' "$out" | grep -qE 'SCRIPT ERROR|Parse Error|Failed to load script|ERROR:'; then
+    printf '%s\n' "$out" | grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|ERROR:|  at:'
+    fail "engine reported script or scene errors"
+  else
+    ok "project imports clean (${#GD_FILES[@]} scripts, autoloads resolved)"
+  fi
 fi
 
 # ------------------------------------------------------------------ verdict

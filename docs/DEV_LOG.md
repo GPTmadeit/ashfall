@@ -12,6 +12,87 @@ Newest entry at the top.
 
 ---
 
+## 2026-08-13 — Phase 1: Movement, camera, controls, greybox
+
+### Built
+
+- **`StateMachine` / `State`** (`systems/`). Actor-driven rather than self-driving: a child node
+  ticks *after* its parent, so a machine running its own `_physics_process` would set velocity only
+  after the actor had already moved on it, costing a frame of input latency every frame.
+- **`MovementTuning` / `CameraTuning`** + `tuning_movement.tres` / `tuning_camera.tres`. Every value
+  in `GDD.md §5` and `§4`, plus derived getters (`jump_velocity`, `gravity_for`, `accel_for`,
+  `fall_damage_for`). No movement literal exists in any script.
+- **`Player`** (`CharacterBody3D`) with six states — `Idle`, `Run`, `Jump`, `Fall`, `Land`,
+  `LedgeGrab` — plus coyote time, jump buffer, asymmetric gravity, terminal velocity, ledge
+  detection by paired raycasts, landing recovery, and fall damage. Pinned to Z = 0 each frame.
+- **`PlayerCamera`** — dead zone applied to the *focus point* rather than the camera, look-ahead,
+  asymmetric damping via frame-rate-independent exponential approach, vertical tracking frozen while
+  airborne.
+- **`InputRouter`** — device detection, analog axis merging, and touch buttons that feed synthetic
+  `InputEventAction`s through `Input.parse_input_event`, so press/just-pressed semantics come from
+  the engine and are identical across touch, key, and pad.
+- **`DynamicJoystick`, `TouchButton`, `TouchControls`** — dynamic-origin stick, raw multi-touch
+  handling with per-finger index tracking, safe-area insets, and physically-sized button layout.
+- **`levels/test/movement_gym.tscn`** — 2.0 m walk gap, 3.5 m sprint gap, 5.5 m impossible gap with
+  a recovery ramp, 1.5 m / 3.0 m steps, a 5.6 m ledge-grab wall, 40° / 46° / 55° slopes, and an
+  11 m fall-damage drop. Every measurement derived from the tuning values it tests.
+- **`DebugOverlay`** — FPS, frame time split, draw calls and triangles against budget, texture and
+  video memory, tier, render scale, and live player state. F3 or a three-finger tap.
+- **`QualityManager`** — frame cap only, as scoped.
+- **`scripts/test.sh`** + `tests/MovementCheck.tscn` (see below).
+
+### Verified
+
+`./scripts/lint.sh` and `./scripts/test.sh` both exit 0. Ten assertions pass, including apex height
+2.2012 m against a 2.2 m target, coyote window 0.1167 s against 0.12, and fall damage 40.0 HP for an
+11 m drop.
+
+### Deferred / suggested
+
+- **Sprint has no input action.** The spec's map has ten actions and none of them is sprint, yet the
+  movement table has a 6.0 m/s sprint speed. Implemented as **hold dodge** — the genre convention,
+  and it leaves a tap free for the roll in Phase 2. `sprint_hold_threshold` is 0.18 s.
+- **Haptics** are specified for `InputRouter` but Phase 1 has no parry, poise break, or level-up to
+  fire them. Not written rather than written and unused.
+- **Collision layer names** still not defined (flagged in Phase 0). Player is on layer 2, world on
+  layer 1, hardcoded in the scene. Phase 2 should name them before hitboxes multiply.
+- **`AnimNames` constants** not created — Phase 1 has no `AnimationPlayer`, and a constants file
+  naming clips that do not exist would be a lie in a contract file.
+
+### Uncertain / deviations
+
+1. **Jump velocity is integrator-corrected — `9.8387` → `10.0220` m/s [deviation].** The textbook
+   value is for continuous motion; we integrate discretely at 60 Hz with gravity applied before the
+   move, which caps the real apex at **2.118 m** instead of 2.2. Adding half a step of gravity makes
+   each step travel at its midpoint velocity, exact for constant acceleration. Documented in
+   `GDD.md §5`. **This is the single most valuable thing the phase produced** — a 3.7 % shortfall is
+   invisible on screen and would have been diagnosed months later as "the jump feels slightly off."
+2. **Camera Z +12.5 → +8.0** — applied as agreed. Player now reads at 29.3 % of screen height.
+   Unverified on a real panel.
+3. **Joystick radius expressed in millimetres (8.9 mm), not the spec's 140 px [deviation].** 140 px
+   is ~8.9 mm only on the 400 dpi target device; on a denser panel a pixel radius shrinks the stick
+   physically. Every other touch measurement in `TECH.md §6` is already physical, so this matches.
+4. **`class_name VirtualJoystick` collides with a native Godot 4.7 class** — renamed
+   `DynamicJoystick`. Worth knowing that 4.7 has grown built-ins in this space.
+5. **`scripts/test.sh` runs an interim harness, not GUT.** Phase 0 deferred both to Phase 2, but
+   Phase 1's acceptance criteria are numeric and unfalsifiable by eye. The script's contract
+   (headless, exit code) is designed so Phase 2 swaps the body for GUT in one line.
+6. **The lint gate's engine step was wrong and is now fixed.** Per-file `--check-only` compiles
+   without project context, so every autoload reference reported "Identifier not found". Replaced
+   with a full project import, which validates scripts as the game actually loads them — and which
+   is what caught the shadowed parameter, the native-class collision, and the unresolved node-path
+   exports.
+7. **Node-path exports need `node_paths=PackedStringArray(...)` in the `.tscn` node header.**
+   Without it Godot stores a literal `NodePath` and every wired reference silently arrives null.
+   Cost an hour; recorded here so it costs nothing next time.
+8. **Not verified on device.** No Android hardware attached, so acceptance criteria 1 (60 FPS on
+   device) and 4 (9 mm touch targets on a real panel) are **unmet**. Everything else passes
+   headless. The touch layer in particular has never received a real finger.
+9. **The player capsule wears a plain `StandardMaterial3D`, not `character_toon_pbr`**, which does
+   not exist until Phase 4 — the one place Phase 1 misses the placeholder rule in `CLAUDE.md §4.2`.
+
+---
+
 ## 2026-08-13 — Phase 0a: Progression curve, and the five open questions closed
 
 Follow-up to the Phase 0 entry below. All six open questions from the Phase 0 review are now

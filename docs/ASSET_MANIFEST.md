@@ -27,13 +27,34 @@ Poly Haven). It must be complete enough to source assets from without opening th
 
 | ID | Placeholder | Needs | Tris | Textures | Mats | Anims | Phase | Status |
 |---|---|---|---|---|---|---|---|---|
-| — | — | *nothing yet* | | | | | | |
+| `char_player` | `CapsuleMesh` h 1.8 / r 0.35 + a `BoxMesh` facing nub, grey `StandardMaterial3D` | Player character model, rigged, humanoid | ≤ 8,000 | albedo + normal + ORM, 1024² atlas | ≤ 3 | 32 (see `ANIMATIONS.md`) | 1 | `placeholder` |
+
+The facing nub is a deliberate stand-in for the *readability* the real silhouette must provide: at
+29 % of screen height you have to be able to tell which way the player faces in one glance. Any
+replacement model that fails that test is not finished, whatever its poly count.
+
+> **Materials note.** The capsule carries a plain `StandardMaterial3D`, **not** the real
+> `character_toon_pbr` shader, because that shader does not exist until Phase 4. This is the one
+> place Phase 1 falls short of the "placeholders wear the real material" rule in `CLAUDE.md §4.2` —
+> unavoidable, and resolved by Phase 4 rather than deferred indefinitely.
 
 ## Props & environment
 
 | ID | Placeholder | Needs | Tris | Textures | Mats | Phase | Status |
 |---|---|---|---|---|---|---|---|
-| — | — | *nothing yet* | | | | | |
+| `gym_geometry` | 16 × `CSGBox3D`, `use_collision = true`, two grey materials | **Nothing.** `levels/test/movement_gym.tscn` is a permanent test fixture, not a shipping level. | n/a | n/a | 2 | 1 | `fixture` |
+
+CSG is the right tool here and is not technical debt: the gym exists to be edited whenever a
+movement value changes. It never ships, so the `MultiMeshInstance3D` rule in `CLAUDE.md §3` does not
+apply to it. Every measurement in it is derived from `tuning_movement.tres` — the 2.0 m walk gap,
+the 3.5 m sprint gap, the 5.5 m impossible gap, the 5.6 m ledge wall, and the 11 m fall-damage drop.
+
+## UI
+
+| ID | Placeholder | Needs | Format | Phase | Status |
+|---|---|---|---|---|---|
+| `ui_touch_glyphs` | `^` and `»` drawn as text in `TouchButton` | Real action icons, legible at 9 mm on a sunlit phone | SVG → atlas | 1 | `placeholder` |
+| `ui_joystick_ring` | `draw_arc` / `draw_circle` primitives | Styled stick base + knob art | SVG → atlas | 1 | `placeholder` |
 
 ## Textures, LUTs & VFX
 
@@ -49,8 +70,7 @@ Poly Haven). It must be complete enough to source assets from without opening th
 
 ---
 
-**Phase 0 introduced no placeholders** — no gameplay code, no scenes, no art. The first rows arrive
-in Phase 1 (player capsule, greybox gym geometry).
+**Phase 0 introduced no placeholders** — no gameplay code, no scenes, no art.
 
 ## Style guidance (from the brief, §6)
 

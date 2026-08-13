@@ -1,0 +1,87 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://actors/player/player.gd" id="1_player"]
+[ext_resource type="Resource" path="res://data/tuning/tuning_movement.tres" id="2_tuning"]
+[ext_resource type="Script" path="res://systems/state_machine.gd" id="3_machine"]
+[ext_resource type="Script" path="res://actors/player/states/idle_state.gd" id="4_idle"]
+[ext_resource type="Script" path="res://actors/player/states/run_state.gd" id="5_run"]
+[ext_resource type="Script" path="res://actors/player/states/jump_state.gd" id="6_jump"]
+[ext_resource type="Script" path="res://actors/player/states/fall_state.gd" id="7_fall"]
+[ext_resource type="Script" path="res://actors/player/states/land_state.gd" id="8_land"]
+[ext_resource type="Script" path="res://actors/player/states/ledge_grab_state.gd" id="9_ledge"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_placeholder"]
+albedo_color = Color(0.63, 0.65, 0.7, 1)
+roughness = 0.85
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
+material = SubResource("StandardMaterial3D_placeholder")
+radius = 0.35
+height = 1.8
+
+[sub_resource type="BoxMesh" id="BoxMesh_facing"]
+material = SubResource("StandardMaterial3D_placeholder")
+size = Vector3(0.36, 0.12, 0.12)
+
+[node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("state_machine", "ledge_wall_ray", "ledge_floor_ray", "body")]
+collision_layer = 2
+collision_mask = 1
+floor_snap_length = 0.3
+script = ExtResource("1_player")
+tuning = ExtResource("2_tuning")
+state_machine = NodePath("StateMachine")
+ledge_wall_ray = NodePath("LedgeWallRay")
+ledge_floor_ray = NodePath("LedgeFloorRay")
+body = NodePath("Body")
+max_health = 100.0
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Body" type="Node3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("CapsuleMesh_body")
+
+[node name="FacingNub" type="MeshInstance3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 1.45, 0)
+mesh = SubResource("BoxMesh_facing")
+
+[node name="LedgeWallRay" type="RayCast3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+target_position = Vector3(0.5, 0, 0)
+collide_with_areas = false
+
+[node name="LedgeFloorRay" type="RayCast3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.7, 0)
+target_position = Vector3(0, -0.8, 0)
+collide_with_areas = false
+
+[node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("actor", "initial_state")]
+script = ExtResource("3_machine")
+actor = NodePath("..")
+initial_state = NodePath("Idle")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("4_idle")
+
+[node name="Run" type="Node" parent="StateMachine"]
+script = ExtResource("5_run")
+
+[node name="Jump" type="Node" parent="StateMachine"]
+script = ExtResource("6_jump")
+
+[node name="Fall" type="Node" parent="StateMachine"]
+script = ExtResource("7_fall")
+
+[node name="Land" type="Node" parent="StateMachine"]
+script = ExtResource("8_land")
+
+[node name="LedgeGrab" type="Node" parent="StateMachine"]
+script = ExtResource("9_ledge")
