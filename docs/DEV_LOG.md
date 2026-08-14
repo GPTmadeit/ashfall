@@ -12,6 +12,55 @@ Newest entry at the top.
 
 ---
 
+## 2026-08-13 - Phase 4: fog cards, mood triggers, material library, showcase
+
+### Built
+
+- **`FogCardField`** - a whole fog volume in **one draw call**. A hundred individual quads would eat
+  most of the 130-call budget on atmosphere alone. Card count is the product of the authored count,
+  the tier fraction, and the mood density: the tier decides what the device affords, the mood decides
+  what the place should feel like. Transforms are scattered once and kept, so a tier change re-slices
+  the same field instead of re-randomising it - fog must not visibly rearrange when the resolution
+  drops mid-fight.
+- **`LevelRoot`** - the one place binding the level environment, sun, and camera to `MoodDirector`,
+  and unbinding on exit so a freed `Environment` is never written to after a scene change. **It also
+  closes the shadow gap**: `QualityManager` writes shadow size to `ProjectSettings`, which never
+  reaches an already-instantiated light, so the level applies it to its own sun.
+- **`MoodTrigger`** - names a mood and a duration, hands both to the director, holds no effect logic
+  of its own. The moment a trigger tweaks fog directly, "all mood is one call" is gone.
+- **Material library** - seven authored `ShaderMaterial` resources in `art/materials/`.
+- **`levels/test/mood_showcase.tscn`** - walk right from the village into the Ossuary and back, with
+  a fog field either side of the threshold. Runs clean on a real renderer.
+- `PlayerCamera.set_fov()`, so the rig stays the only thing touching its own `Camera3D`.
+
+### Verified
+
+Lint green. 100 tests, 337 asserts. All nine shaders compile. The showcase runs with a real
+rendering driver, no shader or script errors.
+
+### Deferred / suggested
+
+- **God-ray placement.** Shader and material exist; nothing instantiates cones into a level. Wants
+  the same treatment `FogCardField` got, and belongs with Phase 5 level tooling.
+- **The LUT pipeline.** `grade_and_grain` cross-fades two LUT textures and `BiomeMood` carries the
+  slot, but **no LUT textures exist and nothing mounts the post-process ColorRect**. Largest
+  remaining hole in Phase 4, and it needs authored art rather than code.
+- **Placeholder capsules still wear `StandardMaterial3D`.** `mat_character_toon` exists but is not
+  assigned - best swapped alongside the first real models.
+
+### Uncertain / deviations
+
+1. **Look and performance cannot be self-assessed.** The first acceptance criterion is a judgement
+   call and the second needs the device. Everything here is verified as correct and compiling, not as
+   good. The showcase exists so that judgement takes about thirty seconds.
+2. **The fog-card depth read remains unmeasured** - still the most likely place this project loses
+   its frame budget, and now there is a scene that exercises it.
+3. **Fog density mapping is a guess.** `FogCardField` maps `fog_density` to card alpha as
+   `density * 40`, so one authored knob drives both depth fog and card opacity. The factor was picked
+   to make the Ossuary read thick and the Village light; it wants eyes on it.
+
+---
+
 ## 2026-08-13 - Phase 4 (cont.): all nine shaders, and a real-GPU compile gate
 
 ### Built

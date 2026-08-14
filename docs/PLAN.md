@@ -129,7 +129,7 @@ enough to argue with.
 
 ---
 
-## Phase 4 — Rendering, shaders, mood ⚠️ *(systems + all 9 shaders done; fog-card/god-ray/LUT systems and showcase scene outstanding)*
+## Phase 4 — Rendering, shaders, mood ⚠️ *(built and compiling; LUT pipeline outstanding, look and perf unjudged)*
 
 **Deliverables**
 - All nine shaders from `TECH.md §2`, each with documented uniforms.
@@ -148,11 +148,13 @@ enough to argue with.
 3. **Retuning the entire mood of an area means editing one `.tres`** — no code, no scene edits.
 4. Low tier holds 30 FPS with shadows off.
 
-> **Status.** `MoodDirector`, `BiomeMood`, all four moods, `QualityManager`, and **all nine shaders**
-> are built. Every shader **compiles on a real GPU** - `scripts/test.sh` now has a compile stage that
-> fails the build, and it immediately caught two errors headless testing had passed. **Not done:** the
-> fog-card MultiMesh system, the god-ray placement system, the LUT pipeline, the material library, and
-> the showcase scene. Compiled on desktop, **not on Adreno/Mali**. See `DEV_LOG.md`.
+> **Status.** All nine shaders, `MoodDirector`, `BiomeMood`, four moods, `QualityManager`,
+> `FogCardField`, `LevelRoot`, `MoodTrigger`, the material library, and
+> `levels/test/mood_showcase.tscn` (village to Ossuary and back) are built. Every shader
+> compiles on a real GPU under a gate stage. **Not done:** the LUT pipeline (needs authored LUT
+> textures and the post-process ColorRect mounted) and god-ray placement. **Criteria 1 and 2
+> cannot be self-assessed** - the look is your judgement and 60 FPS needs the device.
+> See `DEV_LOG.md`.
 
 ---
 

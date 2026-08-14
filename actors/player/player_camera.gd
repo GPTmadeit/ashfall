@@ -48,6 +48,13 @@ func _physics_process(delta: float) -> void:
 	global_position.z = 0.0
 
 
+## Set the camera's field of view. Called by [LevelRoot] from [code]MoodDirector[/code], so the rig
+## stays the only thing that touches its own [Camera3D].
+func set_fov(value: float) -> void:
+	if camera != null:
+		camera.fov = value
+
+
 ## Reposition instantly, skipping all damping. For respawns and scene entry, where easing in from
 ## the previous location would look like a mistake.
 func snap_to_target() -> void:
