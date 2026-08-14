@@ -12,6 +12,66 @@ Newest entry at the top.
 
 ---
 
+## 2026-08-13 - Phase 5 (partial): level-assembly systems, and the Phase 3 gaps closed
+
+### Built
+
+- **`LevelChunk`** - hand-authored pieces with entry/exit connectors. Set `snap_to` in the inspector
+  and the chunk moves so its entry lands on that chunk's exit. Runs as `@tool`, so the snap happens
+  while authoring. Position only: rotating a chunk would break the 2.5D action plane, and a chunk
+  that needs rotating is a different chunk.
+- **`EncounterVolume`** - a group that spawns together, shares its own `AttackScheduler`, and
+  respawns on rest. Spawning is deferred until the player is near, so twenty encounters do not cost
+  twenty groups of AI on load. Enemies are freed and re-instanced on respawn rather than reset -- an
+  enemy mid-attack holding a token is a tangle of state, and a fresh instance is provably correct.
+- **`ParallaxLane`** - depth-lane drift. True perspective alone barely moves a wall 40 m back at a
+  42-degree FOV, so each lane copies a fraction of camera travel. Vertical drift is off by default:
+  it makes the horizon bob during jumps, which reads as a loose world.
+- **`ShortcutGate`** - one-way becomes two-way, stored as a world flag, so it survives death and the
+  save file. The whole Souls-like shortcut idea in one node.
+- **`PropScatter`** (`tools/`) - deterministic MultiMesh scattering with an inspector "Rescatter"
+  button. Writes `INSTANCE_CUSTOM.x`, which is the per-instance phase both `foliage_wind` and
+  `emissive_flicker` read.
+- **`Enemy.bind_scheduler()`** - an encounter injects its own token pool; a hand-placed enemy falls
+  back to the level director; with neither it attacks freely, so a lone enemy still runs on F6.
+
+### Two Phase 3 gaps closed
+
+Both were deferred with "needs Phase 5 level tooling", and both are now done:
+
+1. **Enemy respawn on rest.** `EncounterVolume` listens on `EventBus.rested_at_wayshrine`. Bosses
+   recorded in `bosses_defeated` and encounters marked `clear_once` never come back; patrols always
+   do. `test_level_systems.gd` asserts the two records stay separate -- conflating them would
+   resurrect a boss.
+2. **Bloodstain placement.** `LevelRoot` instantiates the pending stain if it belongs to this level.
+   A stain dropped elsewhere stays there: there is only ever one, and walking into a different area
+   must not quietly relocate it.
+
+### Verified
+
+Lint green. **113 tests, 356 asserts.** All nine shaders compile.
+
+### Deferred / suggested
+
+- **Ashfall Village itself is not built.** The systems to assemble it exist and are tested; the level
+  is content, and content wants the art decisions from the source brief's section 6 rather than more
+  greybox. This is the honest boundary: Phase 5's *tooling* is done, its *level* is not.
+- **No `.tscn` chunk library.** `LevelChunk` works, but there are no authored chunks to drag
+  together. First chunks should come with the first real art.
+- **`LightmapGI` baking.** Nothing is baked. Needs real static geometry and UV2 unwraps first.
+
+### Uncertain / deviations
+
+1. **Acceptance criterion 1 is provable, 2 and 3 are not yet.** "Build a new area by dragging chunks
+   together without writing code" is asserted in the suite. "Village runs at 60 FPS within budgets"
+   and "the shortcut makes the second traversal materially shorter" both need the village to exist.
+2. **`PropScatter` is a `@tool` node, not an editor plugin.** The brief asked for a plugin in
+   `tools/`. A node with an inspector button does the same job with far less surface area, and it
+   works at runtime too. Flagging the deviation; a plugin can wrap it later if the workflow wants one.
+3. **Nothing here has been seen on screen or on a device.** Unchanged, and now five phases deep.
+
+---
+
 ## 2026-08-13 - Phase 4: fog cards, mood triggers, material library, showcase
 
 ### Built

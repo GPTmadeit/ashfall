@@ -20,6 +20,12 @@ extends Node3D
 ## The camera rig, for the FOV hook.
 @export var camera_rig: PlayerCamera
 
+## Identifier this level is known by in save data. Bloodstains record which level they are in.
+@export var level_id: String = ""
+
+## Scene placed where the player last died, if the bloodstain belongs to this level.
+@export var bloodstain_scene: PackedScene
+
 
 func _ready() -> void:
 	MoodDirector.bind_world(world_environment, sun)
@@ -32,7 +38,32 @@ func _ready() -> void:
 	if starting_mood != null:
 		MoodDirector.snap_to(starting_mood)
 
+	_place_bloodstain()
 	tree_exiting.connect(MoodDirector.unbind_world)
+
+
+## Instantiate the pending bloodstain if it was dropped in this level.
+##
+## Closes the Phase 3 gap: GameState recorded where the Embers fell, but nothing put them back into
+## the world. A stain from another level stays where it is -- there is only ever one, and walking
+## into a different area must not quietly relocate it.
+func _place_bloodstain() -> void:
+	if bloodstain_scene == null or not GameState.has_bloodstain():
+		return
+	if GameState.bloodstain_level != _identity():
+		return
+	var stain := bloodstain_scene.instantiate() as Node3D
+	if stain == null:
+		return
+	add_child(stain)
+	stain.global_position = GameState.bloodstain_position
+
+
+## This level's save identity, defaulting to the scene filename.
+func _identity() -> String:
+	if not level_id.is_empty():
+		return level_id
+	return scene_file_path.get_file().get_basename()
 
 
 ## Apply the tier's shadow settings to the actual light.

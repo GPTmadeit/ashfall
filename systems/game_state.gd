@@ -86,7 +86,12 @@ func _on_player_died(at: Vector3) -> void:
 ## Identifier of the level currently loaded, used to place the bloodstain.
 func current_level_id() -> String:
 	var scene := get_tree().current_scene
-	return scene.scene_file_path.get_file().get_basename() if scene != null else ""
+	if scene == null:
+		return ""
+	var root := scene as LevelRoot
+	if root != null and not root.level_id.is_empty():
+		return root.level_id
+	return scene.scene_file_path.get_file().get_basename()
 
 
 ## Wipe to a fresh run. [param template] is the authored starting stat block, which is duplicated so

@@ -158,7 +158,7 @@ enough to argue with.
 
 ---
 
-## Phase 5 — Level tooling & Biome 1
+## Phase 5 — Level tooling & Biome 1 ⚠️ *(tooling built and tested; the village level itself is not)*
 
 **Deliverables**
 - Chunk-based level assembly: hand-placed chunks with snap points. **Not procedural.**
@@ -172,6 +172,12 @@ enough to argue with.
 1. **I can build a new area by dragging chunks together in the editor without writing code.**
 2. Village runs at 60 FPS on mid tier, within draw-call and triangle budgets.
 3. The shortcut makes the second traversal materially shorter.
+
+> **Status.** `LevelChunk`, `EncounterVolume`, `ParallaxLane`, `ShortcutGate`, `PropScatter`, and
+> bloodstain placement are built and covered by 113 passing tests. Criterion 1 is asserted in the
+> suite. **Ashfall Village itself is not built** - the tooling to assemble it exists, the content
+> does not, and content wants art decisions rather than more greybox. Criteria 2 and 3 need the
+> level. See `DEV_LOG.md`.
 
 ---
 

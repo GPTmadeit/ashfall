@@ -57,9 +57,12 @@ func _ready() -> void:
 		combatant.died.connect(_on_died)
 		combatant.poise_broken.connect(_on_poise_broken)
 
-	var director := get_tree().get_first_node_in_group(&"encounter") as EncounterDirector
-	if director != null:
-		_scheduler = director.scheduler
+	# An encounter volume injects its own scheduler on spawn; a hand-placed enemy falls back to the
+	# level-wide director. With neither it attacks freely, which keeps a lone enemy runnable on F6.
+	if _scheduler == null:
+		var director := get_tree().get_first_node_in_group(&"encounter") as EncounterDirector
+		if director != null:
+			_scheduler = director.scheduler
 
 
 func _physics_process(delta: float) -> void:
@@ -130,6 +133,12 @@ func walk_toward(goal_x: float, tolerance: float, delta: float) -> bool:
 
 
 # --------------------------------------------------------------------------- attack tokens
+
+
+## Attach this enemy to a specific scheduler. Called by [EncounterVolume] before the enemy is ready,
+## so a group shares one token pool independent of any level-wide director.
+func bind_scheduler(scheduler: AttackScheduler) -> void:
+	_scheduler = scheduler
 
 
 ## Ask the encounter for permission to attack.
