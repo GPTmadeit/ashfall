@@ -12,6 +12,53 @@ Newest entry at the top.
 
 ---
 
+## 2026-08-13 - Phase 4 (partial): MoodDirector, QualityManager, first three shaders
+
+### Built
+
+- **`BiomeMood`** - every atmosphere parameter in one Resource: fog, light, grade, grain, wind,
+  camera FOV, reverb, stem mask, particles. `BiomeMood.blend()` is a **static pure function**, so the
+  transition is testable without a scene tree.
+- **`MoodDirector`** - one call, one curve, everything at once. Interrupting a transition blends from
+  where it currently *is* rather than from where it started, so walking back out of a trigger volume
+  halfway does not pop. Writes `rim_color` and `wind_strength` as **global** shader parameters, which
+  is one write per frame for a whole biome's worth of materials instead of a per-material loop.
+- **Four authored moods** - `mood_village`, `mood_thornwood`, `mood_ossuary`, `mood_bastion`, exactly
+  the `TECH.md` table.
+- **`QualityManager`** in full - the three-tier table, dynamic resolution with asymmetric
+  drop/recover, the `SCALE_FLOOR`, the boss-telegraph `hold_resolution` flag, and a conservative
+  `tier_for_frame_ms()` for auto-detect.
+- **Three shaders**: `character_toon_pbr` (banded diffuse, unquantized specular, hit flash, dissolve,
+  poise glow), `fog_card` (Y-billboard, dual scrolling noise, soft-particle depth fade),
+  `grade_and_grain` (LUT cross-fade, vignette, aberration, eerie pulse, grain - one pass).
+- 100 tests, 325 asserts.
+
+### Deferred / suggested
+
+- **Six shaders remain**: `foliage_wind`, `terrain_triplanar`, `emissive_flicker`, `god_ray_cone`,
+  `water_flow`, `dissolve_teleport`. `test_mood.gd` enumerates all nine and **prints the missing
+  list** rather than quietly testing only what exists.
+- **The fog-card MultiMesh system, the god-ray system, the LUT pipeline, and the showcase scene**
+  are not built. Phase 4's acceptance criteria cannot be met without them.
+
+### Uncertain / deviations
+
+1. **Not a single shader has been compiled by a GPU.** `--headless` uses a dummy rasteriser, so the
+   suite proves the files parse as `Shader` resources and nothing more. Syntax errors in a `light()`
+   function would not surface until the project is opened with a real renderer. **Open the editor
+   before trusting any of this.**
+2. **The `fog_card` depth read is the risk flagged in Phase 0, now written.** `soft_particles` is a
+   uniform rather than a hardcoded branch precisely so it can be switched off per tier if the device
+   says the tile-buffer resolve is too expensive. That decision needs a measurement, and the fallback
+   is a visibly worse-looking game - so do not reach for it on suspicion.
+3. **`QualityManager.apply()` writes the shadow size via `ProjectSettings`**, which does not affect
+   already-instantiated lights. Shadow size and split count need to be pushed onto the level's
+   `DirectionalLight3D` through `MoodDirector.bind_world`. Known gap, not yet wired.
+4. **Phase 4 is roughly a third done.** Reporting it as partial rather than letting three good
+   shaders stand in for nine.
+
+---
+
 ## 2026-08-13 - Phase 3: Progression & persistence (partial)
 
 ### Built

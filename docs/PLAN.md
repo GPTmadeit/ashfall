@@ -129,7 +129,7 @@ enough to argue with.
 
 ---
 
-## Phase 4 — Rendering, shaders, mood
+## Phase 4 — Rendering, shaders, mood ⚠️ *(MoodDirector + QualityManager done; 3 of 9 shaders)*
 
 **Deliverables**
 - All nine shaders from `TECH.md §2`, each with documented uniforms.
@@ -147,6 +147,11 @@ enough to argue with.
 2. Holds 60 FPS on mid tier inside the budgets in `CLAUDE.md §3`.
 3. **Retuning the entire mood of an area means editing one `.tres`** — no code, no scene edits.
 4. Low tier holds 30 FPS with shadows off.
+
+> **Status.** `MoodDirector`, `BiomeMood`, all four authored moods, and `QualityManager` (tiers,
+> dynamic resolution, auto-detect) are built and tested. **3 of 9 shaders written**; the fog-card
+> MultiMesh system, god-ray system, LUT pipeline, and showcase scene are not. **No shader has been
+> compiled by a real GPU** - headless uses a dummy rasteriser. See `DEV_LOG.md`.
 
 ---
 

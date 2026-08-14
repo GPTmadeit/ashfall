@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BiomeMood" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/biomes/biome_mood.gd" id="1_mood"]
+
+[resource]
+script = ExtResource("1_mood")
+id = &"thornwood"
+display_name = "Thornwood"
+fog_color = Color(0.24, 0.42, 0.22, 1)
+fog_density = 0.02
+fog_height_min = -2.0
+fog_height_max = 10.0
+fog_card_density = 1.0
+ambient_color = Color(0.38, 0.48, 0.32, 1)
+ambient_energy = 0.42
+sun_color = Color(0.82, 0.95, 0.55, 1)
+sun_energy = 1.2
+sun_elevation = -58.0
+sun_azimuth = 120.0
+rim_color = Color(0.75, 1.0, 0.6, 1)
+lut_blend = 1.0
+vignette_strength = 0.26
+grain_amount = 0.035
+chromatic_aberration = 0.15
+wind_strength = 0.75
+camera_fov = 42.0
+reverb_wet = 0.3
+music_stem_mask = 31
+particle_preset = &"pollen_drift"
