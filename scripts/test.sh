@@ -88,6 +88,31 @@ for scene in res://tests/MovementCheck.tscn res://tests/CombatCheck.tscn; do
   report "$scene" "$status"
 done
 
+# ------------------------------------------------------------- shader compile
+# Deliberately NOT --headless. The dummy rasteriser skips shader compilation entirely, so a headless
+# run proves only that the .gdshader files parse as resources -- it cannot catch a removed builtin or
+# a type error inside a light() function. This step opens a real context and draws every shader once.
+#
+# It has already earned its place: it caught DEPTH_TEXTURE being removed in Godot 4.7, which the
+# headless suite reported as a clean pass.
+#
+# Set SKIP_SHADER_CHECK=1 on a machine with no display.
+printf '\n%s==> shader compile (real renderer)%s\n' "$YEL" "$OFF"
+if [ "${SKIP_SHADER_CHECK:-0}" = "1" ]; then
+  printf '%s[SKIP]%s SKIP_SHADER_CHECK=1\n' "$YEL" "$OFF"
+else
+  out="$(timeout "$SUITE_TIMEOUT" "$GODOT" --path . res://tests/ShaderCompileCheck.tscn </dev/null 2>&1 | tr -d '\r')"
+  status=$?
+  printf '%s\n' "$out" | grep -E '^--- ' || true
+  if printf '%s' "$out" | grep -qE 'SHADER ERROR|Shader compilation failed'; then
+    printf '%s\n' "$out" | grep -E 'SHADER ERROR|Shader compilation failed|gdshader'
+    printf '%s[FAIL]%s shaders did not compile\n' "$RED" "$OFF"
+    FAILED=1
+  else
+    report "shader compile" "$status"
+  fi
+fi
+
 # ---------------------------------------------------------------------- verdict
 printf '\n'
 if [ "$FAILED" -ne 0 ]; then

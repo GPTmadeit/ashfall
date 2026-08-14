@@ -5,7 +5,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, shadows_disabl
 //
 // PERFORMANCE WARNING -- read before editing.
 //
-// The soft-particle depth fade samples DEPTH_TEXTURE. On tile-based mobile GPUs (Adreno, Mali) a
+// The soft-particle depth fade samples the depth texture. On tile-based mobile GPUs (Adreno, Mali) a
 // depth read in a transparent pass forces the tile buffer to resolve, and it interacts badly with
 // MSAA, which is on from Mid tier upward. This is the single most likely place for this project to
 // lose its frame budget, and it was flagged as such before a line of it was written.
@@ -15,6 +15,8 @@ render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, shadows_disabl
 // through geometry. Measure before assuming either way -- the fallback is a materially worse-looking
 // game, so do not reach for it on suspicion alone.
 
+// Godot 4.7 removed the built-in DEPTH_TEXTURE; it is a hint_depth_texture uniform now.
+uniform sampler2D depth_tex : hint_depth_texture, filter_linear;
 uniform sampler2D noise_texture : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec4 fog_color : source_color = vec4(0.78, 0.54, 0.29, 1.0);
 uniform float density : hint_range(0.0, 2.0) = 0.6;
@@ -67,7 +69,7 @@ void fragment() {
 
 	float depth_fade = 1.0;
 	if (soft_particles > 0.0) {
-		float raw = texture(DEPTH_TEXTURE, SCREEN_UV).r;
+		float raw = texture(depth_tex, SCREEN_UV).r;
 		vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
 		float scene_depth = -(view.z / view.w);
 		depth_fade = clamp((scene_depth - view_depth) / soft_particles, 0.0, 1.0);

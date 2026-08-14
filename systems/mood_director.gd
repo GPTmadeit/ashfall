@@ -16,7 +16,9 @@ signal mood_changed(mood: BiomeMood, progress: float)
 ## Emitted once a transition completes.
 signal transition_finished(mood: BiomeMood)
 
-## Global shader uniform every character shader reads for its rim light.
+## Global shader uniform every character shader reads for its rim light. Declared in
+## project.godot under [shader_globals] -- global_shader_parameter_add() is editor-only and
+## warns at runtime, so the default lives in the project file and only writes happen here.
 const RIM_UNIFORM: StringName = &"ashfall_rim_color"
 
 ## Global shader uniform the foliage shader reads.
@@ -37,7 +39,6 @@ var _camera_hook: Callable
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	current = BiomeMood.new()
-	_register_globals()
 	_apply(current)
 
 
@@ -141,17 +142,3 @@ func _apply(mood: BiomeMood) -> void:
 
 	if _camera_hook.is_valid():
 		_camera_hook.call(mood.camera_fov)
-
-
-## Global shader parameters must exist before any shader reads them, or every material that
-## references one fails to compile. Declaring them here rather than in project.godot keeps the
-## default in the same file as the code that writes it.
-func _register_globals() -> void:
-	if RenderingServer.global_shader_parameter_get(RIM_UNIFORM) == null:
-		RenderingServer.global_shader_parameter_add(
-			RIM_UNIFORM, RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color(1.0, 0.85, 0.6)
-		)
-	if RenderingServer.global_shader_parameter_get(WIND_UNIFORM) == null:
-		RenderingServer.global_shader_parameter_add(
-			WIND_UNIFORM, RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.35
-		)

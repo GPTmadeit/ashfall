@@ -119,6 +119,17 @@ debug_overlay={
 ]
 }
 
+[shader_globals]
+
+ashfall_rim_color={
+"type": "color",
+"value": Color(1, 0.85, 0.6, 1)
+}
+ashfall_wind_strength={
+"type": "float",
+"value": 0.35
+}
+
 [layer_names]
 
 3d_physics/layer_1="world"

@@ -12,6 +12,61 @@ Newest entry at the top.
 
 ---
 
+## 2026-08-13 - Phase 4 (cont.): all nine shaders, and a real-GPU compile gate
+
+### Built
+
+- **The six remaining shaders**: `foliage_wind` (world-seeded sway, per-instance phase from
+  `INSTANCE_CUSTOM`, backface translucency, alpha_scissor only), `terrain_triplanar` (three-axis
+  projection, vertex-colour A/B blend, wetness), `emissive_flicker` (two-band noise evaluated
+  per-instance in the shader), `god_ray_cone` (cull_front, three independent fades),
+  `water_flow` (flowmap phase cross-fade, shoreline depth fade, refraction gated behind a uniform),
+  `dissolve_teleport` (world-axis burn, separate from the character death dissolve on purpose).
+- **`tests/ShaderCompileCheck.tscn`** - draws every shader once with a real rendering driver.
+- **`scripts/test.sh` gains a shader-compile stage**, skippable with `SKIP_SHADER_CHECK=1`.
+- Shader globals moved into `project.godot` under `[shader_globals]`.
+
+### Verified
+
+Lint green. 100 tests, 337 asserts. **All nine shaders compile on a real GPU with zero errors.**
+
+### The compile gate earned its place immediately
+
+The headless suite reported a clean pass on shaders that **could not compile at all**:
+
+1. **`DEPTH_TEXTURE` was removed in Godot 4.7.** `fog_card` and `god_ray_cone` both used it, and both
+   failed hard on a real renderer. It is now a `hint_depth_texture` uniform. `--headless` uses a dummy
+   rasteriser that never compiles anything, so the unit suite had no way to see this -- it could only
+   prove the files parse as `Shader` resources.
+2. **`global_shader_parameter_add/get` are editor-only** and warn loudly at runtime. `MoodDirector`
+   was calling both on ready. The globals are now declared in `project.godot` and the director only
+   writes them.
+
+This is exactly the gap called out in the previous entry as "open the editor before trusting any of
+this". Rather than leave it as advice, it is now a gate stage that fails the build.
+
+### Deferred / suggested
+
+- **The fog-card MultiMesh system, the god-ray placement system, the LUT pipeline, and the showcase
+  scene** are still not built. The shaders exist; nothing instantiates them into a level yet.
+- **No `.tres` materials** in `art/materials/` - each shader still needs an authored `ShaderMaterial`
+  per biome.
+- **`QualityManager` shadow settings** still write through `ProjectSettings` and do not reach
+  instantiated lights. Unchanged from the previous entry.
+
+### Uncertain / deviations
+
+1. **Compiled on a desktop GPU, not on Adreno or Mali.** Mobile drivers are stricter about precision
+   qualifiers and loop bounds, and the Mobile renderer path differs from what a desktop Vulkan driver
+   accepts. A clean desktop compile is necessary, not sufficient.
+2. **The fog-card depth read is still unmeasured.** It compiles; what it costs on a tile-based GPU is
+   the open question, and it remains the most likely place this project loses its frame budget.
+3. **`terrain_triplanar`'s header corrects the Phase 0 spec.** Triplanar removes the need for a UV1
+   unwrap only -- `LightmapGI` still requires UV2 on every static mesh. The original claim that it
+   avoided unwrapping altogether was wrong, and the shader says so where someone will read it.
+
+---
+
 ## 2026-08-13 - Phase 4 (partial): MoodDirector, QualityManager, first three shaders
 
 ### Built
