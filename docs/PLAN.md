@@ -158,7 +158,7 @@ enough to argue with.
 
 ---
 
-## Phase 5 — Level tooling & Biome 1 ⚠️ *(tooling built and tested; the village level itself is not)*
+## Phase 5 — Level tooling & Biome 1 ⚠️ *(tooling + village greybox built; device perf outstanding)*
 
 **Deliverables**
 - Chunk-based level assembly: hand-placed chunks with snap points. **Not procedural.**
@@ -173,11 +173,11 @@ enough to argue with.
 2. Village runs at 60 FPS on mid tier, within draw-call and triangle budgets.
 3. The shortcut makes the second traversal materially shorter.
 
-> **Status.** `LevelChunk`, `EncounterVolume`, `ParallaxLane`, `ShortcutGate`, `PropScatter`, and
-> bloodstain placement are built and covered by 113 passing tests. Criterion 1 is asserted in the
-> suite. **Ashfall Village itself is not built** - the tooling to assemble it exists, the content
-> does not, and content wants art decisions rather than more greybox. Criteria 2 and 3 need the
-> level. See `DEV_LOG.md`.
+> **Status.** Tooling and **Ashfall Village** are built: two Wayshrines, three encounters (8 Husks),
+> a shortcut gate, three parallax lanes, a fog field, and scattered grass. Criteria 1 and 3 are
+> asserted in `test_village.gd` — the shortcut test measures both routes and requires it to save
+> ≥ 80 % of the walk. **Criterion 2 (60 FPS on mid tier) needs the device.** Greybox primitives,
+> logged in `ASSET_MANIFEST.md`. See `DEV_LOG.md`.
 
 ---
 

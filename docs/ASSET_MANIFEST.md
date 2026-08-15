@@ -43,6 +43,8 @@ replacement model that fails that test is not finished, whatever its poly count.
 
 | ID | Placeholder | Needs | Tris | Textures | Mats | Phase | Status |
 |---|---|---|---|---|---|---|---|
+| `village_greybox` | ~20 `CSGBox3D` terraces, walls and lanes with `mat_terrain` | Ashfall Village art: street, buildings, gatehouse, three backdrop silhouettes | ≤ 40,000 total | one biome atlas, 2048² | 2 | 5 | `placeholder` |
+| `village_grass` | `QuadMesh` 0.5×0.6 on `mat_foliage`, 220 scattered | Grass cards, alpha-cut | ≤ 4 tris each | shared biome atlas | 1 | 5 | `placeholder` |
 | `gym_geometry` | 16 × `CSGBox3D`, `use_collision = true`, two grey materials | **Nothing.** `levels/test/movement_gym.tscn` is a permanent test fixture, not a shipping level. | n/a | n/a | 2 | 1 | `fixture` |
 
 CSG is the right tool here and is not technical debt: the gym exists to be edited whenever a
