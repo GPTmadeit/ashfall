@@ -232,7 +232,7 @@ enough to argue with.
 
 ---
 
-## Phase 8 — Audio
+## Phase 8 — Audio ⚠️ *(systems built and tested; no audio assets exist)*
 
 **Deliverables**
 - Bus layout: Master / Music / SFX / Ambience / UI, plus a reverb send per zone.
@@ -247,6 +247,12 @@ enough to argue with.
 1. Entering the Ossuary drops the mix to drone-only on the same curve as the visual transition.
 2. The Gravewretch lunge is survivable **on audio alone**, eyes on the other side of the screen.
 3. Zero audio-player allocations during combat.
+
+> **Status.** Bus layout, pooled voices with priority stealing, `SoundBank` variation, five-stem
+> music mixing, ducking with hold and release, distance-driven footsteps, ground-tagged surfaces,
+> and the telegraph hook are built and covered by 175 passing tests. Criterion 3 is asserted.
+> **No audio assets exist** — every bank is empty until sound is sourced, so criteria 1 and 2 are
+> unhearable. See `DEV_LOG.md`.
 
 ---
 

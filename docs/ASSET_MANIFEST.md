@@ -77,7 +77,12 @@ the 3.5 m sprint gap, the 5.5 m impossible gap, the 5.6 m ledge wall, and the 11
 
 | ID | Placeholder | Needs | Format | Phase | Status |
 |---|---|---|---|---|---|
-| — | — | *nothing yet* | | | |
+| `sfx_footsteps` | **none** — empty banks | 3–4 takes per surface × 7 surfaces (stone, gravel, wood, grass, water, bone, metal) | OGG mono 44.1k | 8 | `missing` |
+| `sfx_combat` | **none** | Light/heavy/riposte impacts, shield block, parry ring, guard break, poise break | OGG mono | 8 | `missing` |
+| `sfx_tells` | **none** | **Gravewretch rattle** and **Bell-Bearer bell** — gameplay signals, must read through walls and be directionally clear | OGG mono | 8 | `missing` |
+| `music_stems` | **none** | 5 sample-locked stems per biome: drone, low strings, percussion, lead, choir | OGG stereo, identical length | 8 | `missing` |
+| `amb_beds` | **none** | Looping ambience per biome | OGG stereo | 8 | `missing` |
+| `sfx_ui` | **none** | Menu move/confirm/back, level-up, boss sting | OGG mono | 8 | `missing` |
 
 ---
 

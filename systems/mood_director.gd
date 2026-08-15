@@ -77,6 +77,9 @@ func transition_to(mood: BiomeMood, duration: float = 2.0) -> void:
 	if _duration <= 0.0:
 		current = mood
 		_apply(current)
+		# A snap still announces. Without this, entering a level sets the visuals and silently skips
+		# every listener that only hears about gradual transitions -- which is the entire audio mix.
+		mood_changed.emit(current, 1.0)
 		transition_finished.emit(mood)
 		_to = null
 		return
