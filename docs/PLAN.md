@@ -205,7 +205,7 @@ enough to argue with.
 
 ---
 
-## Phase 7 — UI/UX & accessibility
+## Phase 7 — UI/UX & accessibility ⚠️ *(systems + gameplay screens built; settings screen and main menu outstanding)*
 
 **Deliverables**
 - Main menu, HUD (HP / stamina / Embers / lantern, readable at arm's length), pause, death screen,
@@ -219,6 +219,13 @@ enough to argue with.
 2. The control layout editor survives a save/load round-trip.
 3. Colourblind palettes preserve the saturation arc that carries the mood.
 4. No user-facing string exists outside the CSV.
+
+> **Status.** `Settings` (every option, persisted separately from the save), `ui/strings.csv` (64
+> keys), `PlayerHud`, `PauseMenu`, `DeathScreen`, and `StatAllocation` are built and covered by 151
+> passing tests. **Not done:** the settings *screen*, the main menu, loading screens, the
+> drag-to-move layout editor (offsets persist and round-trip; the dragging UI does not exist), and
+> the colourblind palettes are an enum with no LUTs behind them — blocked on the same Phase 4 LUT
+> pipeline. Criterion 1 (readable at arm's length in sunlight) needs the device. See `DEV_LOG.md`.
 
 > **This is the natural stopping point for a vertical slice.** After Phase 7 the game is Biome 1,
 > complete, polished, and shippable. See `§Scope reality` below.

@@ -130,6 +130,10 @@ ashfall_wind_strength={
 "value": 0.35
 }
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://ui/strings.en.translation")
+
 [layer_names]
 
 3d_physics/layer_1="world"
