@@ -32,6 +32,16 @@ signal player_died(at: Vector3)
 ## The player rested. Levels respawn their world enemies on this; bosses ignore it.
 signal rested_at_wayshrine(shrine_id: String)
 
+## An enemy began a readable telegraph. Phase 8 hangs the audio tell off this — the Gravewretch's
+## rattle and the Bell-Bearer's bell are gameplay signals, not decoration.
+signal enemy_telegraphed(enemy: Node, tell: StringName, lead_time: float)
+
+## A boss changed phase, carrying the new phase index.
+signal boss_phase_changed(boss: Node, phase: int)
+
+## A boss fight began. The HP bar and the fog gate both listen.
+signal boss_engaged(boss: Node, display_name: String)
+
 ## Carried Embers changed, for the HUD.
 signal embers_changed(current: int)
 

@@ -16,6 +16,9 @@ const STATE_RECOVER: StringName = &"Recover"
 const STATE_REPOSITION: StringName = &"Reposition"
 const STATE_STAGGER: StringName = &"Stagger"
 const STATE_DEAD: StringName = &"Dead"
+const STATE_RANGED: StringName = &"Ranged"
+const STATE_RETREAT: StringName = &"Retreat"
+const STATE_LUNGE: StringName = &"Lunge"
 
 ## Everything this enemy is.
 @export var data: EnemyData
@@ -40,6 +43,13 @@ var active_move: AttackMove
 
 ## Set while a parry has left this enemy open. The player's riposte reads it.
 var riposte_vulnerable: float = 0.0
+
+## Extra damage granted by a nearby Bell-Bearer. Recomputed each frame by the aura.
+var aura_bonus: float = 0.0
+
+## While true the shield is up and frontal hits are absorbed. Dropped during the attack windup, so
+## a Warden is only safe when it is not committing.
+var guard_up: bool = true
 
 var _scheduler: AttackScheduler
 
@@ -191,6 +201,20 @@ func receive_hit(packet: DamagePacket) -> DamagePacket.Result:
 	var resolved := Damage.after_defense(
 		packet.raw_amount * multiplier, data.defense, data.resist_for(packet.type)
 	)
+
+	# A raised shield only helps against blows arriving from the front. Flanking a Warden is the
+	# alternative to parrying it, and both have to actually work or the enemy is a wall.
+	if (
+		data.shield_absorption > 0.0
+		and guard_up
+		and multiplier <= 1.0
+		and _struck_from_front(packet)
+	):
+		resolved = maxf(Damage.MINIMUM_DAMAGE, resolved * (1.0 - data.shield_absorption))
+		packet.amount = resolved
+		combatant.apply_damage(resolved)
+		EventBus.damage_dealt.emit(self, packet, DamagePacket.Result.BLOCKED)
+		return DamagePacket.Result.BLOCKED
 	combatant.apply_damage(resolved)
 	combatant.apply_poise_damage(packet.poise_damage)
 	combatant.apply_hitstop(
@@ -207,11 +231,49 @@ func receive_hit(packet: DamagePacket) -> DamagePacket.Result:
 func build_damage_packet() -> DamagePacket:
 	if active_move == null or data.weapon == null:
 		return null
-	var raw := Damage.raw_damage(data.weapon, data.stats, active_move.damage_multiplier, 1.0, 1.0)
+	var raw := Damage.raw_damage(
+		data.weapon, data.stats, active_move.damage_multiplier * damage_multiplier(), 1.0, 1.0
+	)
 	var packet := DamagePacket.create(raw, raw, data.weapon.damage_type, self, global_position)
 	packet.poise_damage = active_move.poise_damage
 	packet.hitstop = combat_tuning.hitstop_light
 	return packet
+
+
+## True when [param packet] came from the side this enemy is facing.
+func _struck_from_front(packet: DamagePacket) -> bool:
+	var source := packet.source as Node3D
+	if source == null:
+		return true
+	return signf(source.global_position.x - global_position.x) == signf(float(facing))
+
+
+## The state this enemy commits from, given its archetype. One routing decision in one place
+## rather than the same three-way branch copied into Approach and Reposition.
+func commit_state() -> StringName:
+	if data.is_ranged:
+		return STATE_RANGED
+	if data.lunges_from_offscreen:
+		return STATE_LUNGE
+	return STATE_ATTACK
+
+
+## Distance at which this enemy commits. Ranged and lunging enemies strike from much further
+## out than their melee reach.
+func commit_range() -> float:
+	if data.is_ranged or data.lunges_from_offscreen:
+		return data.attack_range
+	return data.attack_range
+
+
+## True when the player has closed inside a ranged enemy's comfort zone.
+func should_retreat() -> bool:
+	return data.is_ranged and distance_to_target() < data.retreat_range
+
+
+## Damage multiplier this enemy currently swings with, including any Bell-Bearer aura.
+func damage_multiplier() -> float:
+	return 1.0 + aura_bonus
 
 
 ## Called when the player parries this enemy's swing. Opens the riposte window.

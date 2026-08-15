@@ -14,8 +14,11 @@ func physics_update(delta: float) -> StringName:
 
 	enemy.face_target()
 
-	if enemy.request_attack_token() and distance <= enemy.data.attack_range * 1.2:
-		return Enemy.STATE_ATTACK
+	if enemy.should_retreat():
+		return Enemy.STATE_RETREAT
+
+	if enemy.request_attack_token() and distance <= enemy.commit_range() * 1.2:
+		return enemy.commit_state()
 
 	var target := enemy.resolve_target()
 	var side := signf(enemy.global_position.x - target.global_position.x)

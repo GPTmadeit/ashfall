@@ -12,6 +12,9 @@ var _armed: bool = false
 
 
 func enter(_previous: StringName) -> void:
+	# The shield comes down to swing. A Warden that guards while attacking has no opening at all,
+	# and "must be parried or flanked" would become "cannot be fought".
+	enemy.guard_up = false
 	_elapsed = 0.0
 	_armed = false
 	_move = _pick_move()
@@ -20,6 +23,7 @@ func enter(_previous: StringName) -> void:
 
 
 func exit() -> void:
+	enemy.guard_up = true
 	enemy.hitbox.disarm()
 	enemy.active_move = null
 	enemy.release_attack_token()

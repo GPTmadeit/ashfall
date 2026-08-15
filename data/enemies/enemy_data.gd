@@ -59,6 +59,33 @@ extends Resource
 ## Seconds spent in Recover after an attack, before repositioning.
 @export var recover_time: float = 0.6
 
+@export_group("Archetype")
+
+## Throws [member projectile_scene] instead of swinging. The Crow-Mask Cultist.
+@export var is_ranged: bool = false
+
+## Projectile thrown by a ranged enemy.
+@export var projectile_scene: PackedScene
+
+## Distance inside which a ranged enemy backs away rather than attacking, metres.
+@export var retreat_range: float = 5.0
+
+## Fraction of frontal damage a raised shield absorbs. The Warden must be parried or flanked; a
+## straight trade with one is meant to lose.
+@export_range(0.0, 1.0, 0.01) var shield_absorption: float = 0.0
+
+## Radius over which this enemy buffs its allies, metres. The Bell-Bearer. Zero means no aura.
+@export var aura_radius: float = 0.0
+
+## Damage multiplier granted to allies inside the aura.
+@export var aura_damage_bonus: float = 0.35
+
+## Lunges from beyond the screen edge rather than walking in. The Gravewretch.
+@export var lunges_from_offscreen: bool = false
+
+## Lunge launch speed, m/s.
+@export var lunge_speed: float = 9.0
+
 
 ## Resistance fraction for [param type].
 func resist_for(type: DamagePacket.Type) -> float:

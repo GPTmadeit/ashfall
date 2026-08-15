@@ -181,7 +181,7 @@ enough to argue with.
 
 ---
 
-## Phase 6 — Enemy roster & first boss
+## Phase 6 — Enemy roster & first boss ⚠️ *(built and tested; never played)*
 
 **Deliverables**
 - All five enemy types with distinct movesets and the tells from `GDD.md §9`: Husk, Crow-Mask
@@ -196,6 +196,12 @@ enough to argue with.
 2. The Warden is genuinely parry-or-flank; trading with it loses.
 3. Cadwyn's phase 2 is a readable escalation, not a stat bump.
 4. Killing Cadwyn persists across a force-close.
+
+> **Status.** All five enemies and Ser Cadwyn are built, with distinct archetypes: ranged + retreat,
+> frontal shield, telegraphed lunge, and an ally aura. Two phases at 55 %, fog gate, HP bar with
+> phase ticks, persistent defeat. 138 tests assert every stat and resistance against the GDD tables.
+> **Criteria 1–3 are judgement calls that need play**, and criterion 4 needs a device. See
+> `DEV_LOG.md`.
 
 ---
 

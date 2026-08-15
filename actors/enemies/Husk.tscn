@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://actors/enemies/enemy.gd" id="1_enemy"]
 [ext_resource type="Resource" path="res://data/enemies/enemy_husk.tres" id="2_data"]
@@ -15,6 +15,9 @@
 [ext_resource type="Script" path="res://actors/enemies/states/enemy_reposition_state.gd" id="13_reposition"]
 [ext_resource type="Script" path="res://actors/enemies/states/enemy_stagger_state.gd" id="14_stagger"]
 [ext_resource type="Script" path="res://actors/enemies/states/enemy_dead_state.gd" id="15_dead"]
+[ext_resource type="Script" path="res://actors/enemies/states/enemy_ranged_state.gd" id="16_ranged"]
+[ext_resource type="Script" path="res://actors/enemies/states/enemy_retreat_state.gd" id="17_retreat"]
+[ext_resource type="Script" path="res://actors/enemies/states/enemy_lunge_state.gd" id="18_lunge"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_husk"]
 radius = 0.35
@@ -121,3 +124,12 @@ script = ExtResource("14_stagger")
 
 [node name="Dead" type="Node" parent="StateMachine"]
 script = ExtResource("15_dead")
+
+[node name="Ranged" type="Node" parent="StateMachine"]
+script = ExtResource("16_ranged")
+
+[node name="Retreat" type="Node" parent="StateMachine"]
+script = ExtResource("17_retreat")
+
+[node name="Lunge" type="Node" parent="StateMachine"]
+script = ExtResource("18_lunge")

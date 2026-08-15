@@ -14,9 +14,14 @@ func physics_update(delta: float) -> StringName:
 
 	enemy.face_target()
 
-	if distance <= enemy.data.attack_range:
+	# A ranged enemy that has been closed on gives ground instead of committing. Standing and
+	# fighting would make it a worse melee enemy rather than a different one.
+	if enemy.should_retreat():
+		return Enemy.STATE_RETREAT
+
+	if distance <= enemy.commit_range():
 		if enemy.request_attack_token():
-			return Enemy.STATE_ATTACK
+			return enemy.commit_state()
 		return Enemy.STATE_REPOSITION
 
 	var target := enemy.resolve_target()

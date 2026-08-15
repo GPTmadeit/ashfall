@@ -28,6 +28,12 @@ Poly Haven). It must be complete enough to source assets from without opening th
 | ID | Placeholder | Needs | Tris | Textures | Mats | Anims | Phase | Status |
 |---|---|---|---|---|---|---|---|---|
 | `char_husk` | `CapsuleMesh` h 1.7 / r 0.35 + facing nub, brown `StandardMaterial3D` | Husk enemy model, rigged | ≤ 5,000 | albedo + normal + ORM, 1024² shared with the biome atlas | ≤ 2 | ~14 | 2 | `placeholder` |
+| `char_cultist` | `CapsuleMesh` h 1.7, purple-grey | Crow-Mask Cultist, rigged | ≤ 5,000 | biome atlas | ≤ 2 | ~14 | 6 | `placeholder` |
+| `char_warden` | `CapsuleMesh` h 1.9 + shield | Warden with a readable shield silhouette | ≤ 6,000 | biome atlas | ≤ 3 | ~16 | 6 | `placeholder` |
+| `char_wretch` | `CapsuleMesh` h 1.1, low crawler | Gravewretch, quadrupedal | ≤ 3,500 | biome atlas | ≤ 2 | ~12 | 6 | `placeholder` |
+| `char_bell_bearer` | `CapsuleMesh` h 2.0 + bell | Bell-Bearer; the bell must read at distance | ≤ 6,000 | biome atlas | ≤ 3 | ~14 | 6 | `placeholder` |
+| `char_cadwyn` | `CapsuleMesh` h 2.6 r 0.55, rust red | Ser Cadwyn, rigged, two-phase visual change | ≤ 12,000 | dedicated 2048² | ≤ 3 | ~24 | 6 | `placeholder` |
+| `vfx_rot_flask` | `SphereMesh` r 0.18 | Thrown flask + rot burst VFX | n/a | atlas | 1 | 6 | `placeholder` |
 | `char_player` | `CapsuleMesh` h 1.8 / r 0.35 + a `BoxMesh` facing nub, grey `StandardMaterial3D` | Player character model, rigged, humanoid | ≤ 8,000 | albedo + normal + ORM, 1024² atlas | ≤ 3 | 32 (see `ANIMATIONS.md`) | 1 | `placeholder` |
 
 The facing nub is a deliberate stand-in for the *readability* the real silhouette must provide: at
