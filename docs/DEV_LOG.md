@@ -12,6 +12,88 @@ Newest entry at the top.
 
 ---
 
+## 2026-08-15 — Realism pass: PBR overhaul, and seven wiring defects closed
+
+### Built
+
+- **`surface/character_pbr.gdshader`** replaces `character_toon_pbr`, which is deleted. Full GGX +
+  Schlick specular, ORM packing, a detail-normal layer at 9x tiling, baked AO on ambient only
+  (`AO_LIGHT_AFFECT = 0.0`), and wrapped diffuse with a warm tint as a stand-in for the subsurface
+  term the Mobile renderer does not have. `albedo_color`, `hit_flash`, `dissolve_amount` and
+  `poise_break_glow` are now **instance** uniforms, so the whole roster shares one `ShaderMaterial`
+  and still gets per-actor colour and a per-actor hit flash.
+- **Actors wear the real material.** `CLAUDE.md §4.2` requires placeholders to carry the real shader;
+  every capsule was wearing a `StandardMaterial3D` instead, so the character shader had never been on
+  screen once. Player, five enemies and Ser Cadwyn now mount `mat_character_pbr` / `mat_enemy_pbr`,
+  with each type's silhouette colour preserved as an instance parameter in its `.tscn`.
+- **`terrain_triplanar`**: macro variation (low-frequency noise into albedo *and* roughness), a
+  detail normal layer, slope auto-blend so cliffs expose rock without vertex painting, vertex-channel
+  AO, and wetness now flattens normals as well as darkening albedo.
+- **`foliage_wind`**: transmission is view-dependent (`pow(dot(V, -L), n)`) instead of an inverted
+  `NdotL`, and diffuse is wrapped. The old version glowed from every angle.
+- **Environment realism, driven from `BiomeMood`**: ACES tonemapping with per-biome exposure and
+  white point, a `ProceduralSkyMaterial` sky, `fog_aerial_perspective` and `fog_sun_scatter`, and
+  contrast/saturation/LUT moved onto `Environment.adjustment_*`. Ten new fields, all blended by
+  `BiomeMood.blend`, all authored for the four biomes.
+- **`ui/hud/ColorGrade.tscn`** — the fullscreen grade pass, which existed as a shader file and was in
+  no scene. Two materials, one quad, picked by `QualityManager.allows_screen_texture()`.
+- **`ui/hud/GameHud.tscn`** — `PlayerHud`, `PauseMenu` and `DeathScreen`, wired into all five
+  playable scenes. `FootstepEmitter` plus its own `GroundRay` wired into `Player.tscn`.
+
+### Fixed
+
+Seven defects found by audit, all confirmed before changing anything:
+
+1. `Settings.set_value` guard was `not has_method("get") or get(key) == null and not _has_property(key)`.
+   `has_method("get")` is always true and `and` binds tighter than `or`, so the guard reduced to
+   "is the value null" — an unknown key sailed through and a legitimately-null setting was rejected.
+2. `Enemy.commit_range()` had two identical branches.
+3. `PlayerHud` positioned the Embers readout with `float(safe.size.x > 0) * margin` — a boolean cast
+   doing nothing. It now computes a real right-hand safe inset from the window size.
+4. Settings were loaded at startup and never applied. `GameState._ready` now defers `Settings.apply`.
+5. `AudioDirector._listener` was stored and never used, so 3D panning came from the camera 8 m back
+   on Z. It now creates a real `AudioListener3D` and calls `make_current()`.
+6. `BiomeMood.fog_height_min` was authored and blended but never applied; half of every fog profile
+   was silently discarded.
+7. `PlayerHud`, `PauseMenu`, `DeathScreen` and `FootstepEmitter` were in no scene at all — Phase 7
+   and 8 deliverables that were written and never instantiated. So was the grade pass.
+
+### Uncertain / deviations
+
+- **Deviation from the original art direction.** The brief specified stylized toon shading; this is
+  grounded realism, at the user's explicit request. `CLAUDE.md §4.1` is untouched — the project is
+  still Mobile renderer, and no effect added here needs Forward+. `TECH.md §2` is updated to match.
+- **Deviation: MID tier no longer enables glow.** Bloom allocates a mip chain of the whole
+  framebuffer, measured at **16.0 MB of the 60 MB texture budget** on Ashfall Village. MID is the
+  tier the budget is defined on. HIGH keeps it. `BiomeMood.glow_strength` is still authored per
+  biome and simply has no effect below HIGH.
+- **Deviation: chromatic aberration is HIGH tier only.** It is the one effect in the post chain that
+  must read neighbouring pixels, and `hint_screen_texture` measured **+11.8 MB**. Below HIGH the quad
+  mounts a `blend_mul` material that produces identical vignette, grain and pulse for zero memory.
+  The three moods that author CA (Ossuary 0.35, Bastion 0.2, Thornwood 0.15) keep their values.
+- **Measured, not estimated.** The three costs above were isolated by toggling each addition
+  independently against `BudgetVillage.tscn` on a real GPU: base 53.8 MB, sky +5.7, glow +16.0,
+  back buffer +11.8, total 87.3 against a 60 MB limit. Sky radiance dropped 128 → 32 (ambient comes
+  from a flat colour on this renderer, so radiance only feeds specular). Final: Village 54.3 MB /
+  34 draw calls, Arena 49.0 MB / 17 draw calls.
+- **`hit_flash` still has no driver.** The uniform is now genuinely on screen and per-instance, and
+  `CombatTuning.hit_flash_duration` exists, but nothing writes it yet. Listed below.
+- **Phases 6–9 have no `DEV_LOG` entries.** `CLAUDE.md §6.5` requires one per phase and four are
+  missing. Not backfilled here — flagging it rather than inventing history after the fact.
+- **Still never run on an Android device.** Every number above is desktop. `docs/STORE_CHECKLIST.md`
+  §2 remains the outstanding list.
+
+### Deferred / suggested
+
+- Drive `hit_flash` from the hitstop system onto the new instance uniform.
+- Author real ORM and detail-normal textures; every material currently runs on `hint_default_white`,
+  so the ORM and detail paths are wired but contributing nothing.
+- A macro-noise texture for the terrain — same situation, the code path is live and the sampler is
+  white.
+- Backfill the four missing `DEV_LOG` entries from the commit history.
+
+---
+
 ## 2026-08-13 - Phase 5 (partial): level-assembly systems, and the Phase 3 gaps closed
 
 ### Built

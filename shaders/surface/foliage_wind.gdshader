@@ -31,9 +31,19 @@ uniform vec2 wind_direction = vec2(1.0, 0.35);
 // slide out of the ground.
 uniform float anchor_height : hint_range(0.05, 8.0) = 1.0;
 
-// Backface translucency: light bleeding through a leaf lit from behind.
-uniform float translucency : hint_range(0.0, 1.0) = 0.45;
+// Transmission: light bleeding through a leaf lit from behind.
+uniform float translucency : hint_range(0.0, 2.0) = 0.7;
 uniform vec4 translucency_color : source_color = vec4(0.55, 0.75, 0.35, 1.0);
+
+// How tightly the glow focuses around the sun. Low values wash the whole plant; high values give a
+// narrow halo only when the sun is almost directly behind the leaf, which is what real foliage does.
+uniform float translucency_power : hint_range(1.0, 16.0) = 4.0;
+
+// How much INSTANCE_CUSTOM.y (per-instance thickness) modulates transmission. 0 disables it.
+uniform float thickness_variation : hint_range(0.0, 1.0) = 0.0;
+
+// INSTANCE_CUSTOM is a vertex-stage builtin; light() cannot see it, so it travels as a varying.
+varying float instance_thickness;
 
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -41,6 +51,7 @@ void vertex() {
 	// INSTANCE_CUSTOM.x carries a per-instance phase written by the MultiMesh scatterer. Without it
 	// an entire field pulses as one organism, which reads as a bug rather than as wind.
 	float phase = INSTANCE_CUSTOM.x * TAU;
+	instance_thickness = INSTANCE_CUSTOM.y;
 
 	float gust = sin(world.x * gust_scale + TIME * sway_speed + phase)
 		* cos(world.z * gust_scale * 0.7 + TIME * sway_speed * 0.6 + phase);
@@ -65,12 +76,27 @@ void fragment() {
 }
 
 void light() {
+	vec3 l = normalize(LIGHT);
 	vec3 n = normalize(NORMAL);
-	float front = clamp(dot(n, normalize(LIGHT)), 0.0, 1.0);
-	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * ATTENUATION * front;
 
-	// Fake translucency by inverting N.L: the side facing away from the light glows instead of
-	// going black. Cheap, and it is most of what sells a canopy from underneath.
-	float back = clamp(dot(-n, normalize(LIGHT)), 0.0, 1.0);
-	DIFFUSE_LIGHT += translucency_color.rgb * LIGHT_COLOR * ATTENUATION * back * translucency;
+	// Wrapped rather than clamped N.L. A leaf is a thin sheet; light reaching one edge lights most
+	// of it, so a hard Lambert terminator across a grass blade is wrong at any distance.
+	float wrapped = clamp((dot(n, l) + 0.5) / 1.5, 0.0, 1.0);
+	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * ATTENUATION * wrapped * 0.667;
+
+	// View-dependent transmission. Real translucency is forward-scattering: a leaf only glows when
+	// you are looking roughly INTO the light through it. The old inverted-N.L version glowed from
+	// every angle, which made a canopy read as self-illuminated plastic. This is the standard cheap
+	// approximation -- dot(V, -L) raised to a power -- and it costs three instructions.
+	vec3 v = normalize(VIEW);
+	float transmit = pow(clamp(dot(v, -l), 0.0, 1.0), translucency_power);
+
+	// Thin geometry transmits more than thick. INSTANCE_CUSTOM.y carries a per-instance thickness
+	// from the scatterer where one exists; thickness_variation at 0 simply disables the variation.
+	float thickness = mix(1.0, clamp(instance_thickness, 0.0, 1.0), thickness_variation);
+
+	DIFFUSE_LIGHT += (
+		translucency_color.rgb * ALBEDO * LIGHT_COLOR * ATTENUATION
+		* transmit * translucency * thickness
+	);
 }

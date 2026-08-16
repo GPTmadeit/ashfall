@@ -43,37 +43,55 @@ UI stays crisp because `CanvasLayer` content is unaffected.
 
 ## 2. Shader list
 
-Nine shaders. Each is its own `.gdshader` with documented uniforms, and each is authored as
+Ten shaders. Each is its own `.gdshader` with documented uniforms, and each is authored as
 `render_mode` minimal — no unused features left switched on, because the Mobile renderer compiles
 what you declare.
 
-### `surface/character_toon_pbr.gdshader`
-Hybrid: PBR specular with **3-band quantized diffuse**. The workhorse — every character, the player,
-every boss.
+**Art direction: grounded realism, not stylization.** Superseded the original toon spec on
+2026-08-15 — see `DEV_LOG.md`. Realism on a tile-based mobile GPU comes from material response and
+tonemapping, never from screen-space effects; the Forward+ ban in `CLAUDE.md §4.1` is unchanged and
+none of these shaders needs it.
+
+### `surface/character_pbr.gdshader`
+Full energy-conserving PBR. The workhorse — every character, the player, every boss. Replaced
+`character_toon_pbr` and its 3-band quantized diffuse.
 
 | Uniform | Type | Purpose |
 |---|---|---|
-| `band_count` | `int` | Diffuse quantization steps (3 default) |
-| `band_softness` | `float` | Edge softness between bands |
-| `rim_color` | `color` | **Written globally by `MoodDirector`** so characters always read against the current biome fog |
+| `albedo_color` | **instance** `color` | Per-actor silhouette colour, set in the `.tscn` |
+| `orm_texture` / `use_orm` | `sampler2D` / `bool` | Packed occlusion-roughness-metallic, one fetch instead of three |
+| `detail_normal` / `detail_tiling` | `sampler2D` / `float` | Tight-tiled surface breakup; the cheapest realism win available |
+| `diffuse_wrap` / `wrap_tint` | `float` / `color` | Wrapped diffuse standing in for the subsurface term Mobile does not have |
+| `rim_color` | global `color` | **Written globally by `MoodDirector`** so characters always read against the current biome fog |
 | `rim_power` | `float` | Fresnel falloff |
-| `hit_flash` | `float` 0–1 | Lerps albedo → white. Driven by the hitstop system |
-| `dissolve_amount` | `float` 0–1 | Noise-driven death dissolve |
+| `hit_flash` | **instance** `float` 0–1 | Lerps albedo → white. Driven by the hitstop system |
+| `dissolve_amount` | **instance** `float` 0–1 | Noise-driven death dissolve |
 | `dissolve_edge_color` | `color` | Emissive burn edge |
-| `poise_break_glow` | `float` | Emissive pulse while staggered |
+| `poise_break_glow` | **instance** `float` | Emissive pulse while staggered |
 
 `rim_color` being global is what stops characters from disappearing into the Ossuary's near-black
 shadows without lighting them individually.
 
+The four **instance** uniforms are why the whole roster shares one `ShaderMaterial` and still
+batches: a plain uniform would flash every enemy on screen when one got hit, and one material per
+actor would multiply the draw calls instead. AO is applied to ambient only (`AO_LIGHT_AFFECT = 0`) —
+folding it into direct light darkens the lit side of a face and reads as grime.
+
 ### `surface/foliage_wind.gdshader`
 World-position-seeded noise vertex sway. Per-instance phase offset from `INSTANCE_CUSTOM` (so a
-MultiMesh field does not pulse in unison). Fake translucency via `NdotL` inversion on backfaces.
+MultiMesh field does not pulse in unison). Wrapped diffuse, plus **view-dependent** transmission —
+`pow(dot(V, -L), n)` — so a leaf glows only when you look into the light through it. The earlier
+inverted-`NdotL` version glowed from every angle, which read as self-illuminated plastic.
 **`alpha_scissor` only — never alpha blend.** Wind strength is a global shader uniform driven by
 `MoodDirector`.
 
 ### `surface/terrain_triplanar.gdshader`
 Triplanar blend for cliffs and ground so level geometry never needs UV unwrapping. Vertex-colour-
-driven blend between 2 material sets. Carries a wetness/mud parameter for Biome 4.
+driven blend between 2 material sets, **plus slope auto-blend** so a re-cut chunk shows rock on
+cliffs without an art pass. **Macro variation** — a very low-frequency noise multiplied into albedo
+and roughness — breaks the visible tiling that is the single biggest tell on ground, at one extra
+fetch. Detail normal layered on top, baked AO from the vertex green channel, and a wetness/mud
+parameter for Biome 4 that also flattens the normals.
 
 ### `vfx/fog_card.gdshader` — **our volumetric fog replacement**
 Camera-facing quad with scrolling noise. Critically: **soft-particle depth fade** via `DEPTH_TEXTURE`
@@ -92,10 +110,25 @@ variant, not a runtime `if`.
 ### `vfx/dissolve_teleport.gdshader` and `vfx/ember_particle.gdshader`
 `GPUParticles3D` with a mobile-safe process material (no trails, no attractors, no collision).
 
-### `post/grade_and_grain.gdshader` — **one pass, one chain**
-A single fullscreen `ColorRect` on a `CanvasLayer` doing, in order: LUT colour grade (32×32×32 strip
-as a `sampler2D`, biome-blended between two LUTs), vignette, film grain, subtle chromatic aberration,
-and an optional scanline/pulse for the eerie state.
+### `post/grade_and_grain.gdshader` and `post/grade_screen.gdshader` — **one pass, two materials**
+One fullscreen `ColorRect` on a `CanvasLayer` below the HUD (`ui/hud/ColorGrade.tscn`), mounting one
+of two materials chosen by `QualityManager.allows_screen_texture()`.
+
+**Exposure, ACES tonemapping, contrast, saturation and the LUT are not in either shader.**
+`Environment` applies all five during the tonemap resolve, which costs no extra pass and no extra
+memory, and `MoodDirector` drives them from the `BiomeMood`. Running the curve again in the quad
+would tonemap the image twice and crush everything above mid-grey.
+
+| | `grade_and_grain` (LOW/MID) | `grade_screen` (HIGH) |
+|---|---|---|
+| Samples the screen | no | yes |
+| Texture cost | **0 MB** | **+11.8 MB** (back buffer, measured on Ashfall Village) |
+| Vignette, grain, pulse | yes, as a `blend_mul` multiplier | yes |
+| Chromatic aberration | no — it needs neighbouring pixels | yes |
+
+Multiplicative grain is not a compromise: film grain is a density variation, so it scales with what
+is underneath it and leaves true black alone. The earlier additive version needed an explicit
+luminance term to fake exactly that.
 
 **Do not stack multiple fullscreen quads.** Each one is a full-resolution fill-rate hit; two of them
 is how a 60 FPS scene becomes a 40 FPS scene on a Mali GPU.

@@ -69,6 +69,10 @@ func _ready() -> void:
 	if stats == null:
 		stats = StatBlock.new()
 
+	# Saved settings only take effect if something applies them. Deferred because apply() reaches
+	# into QualityManager, which is a later autoload and not ready while GameState is starting.
+	Settings.current().apply.call_deferred()
+
 	# The bus carries facts; GameState is the system that owns what those facts mean for the run.
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.player_died.connect(_on_player_died)

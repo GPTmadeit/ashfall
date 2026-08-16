@@ -68,7 +68,7 @@ var _stem_targets: PackedFloat32Array = PackedFloat32Array()
 var _duck_amount: float = 0.0
 var _duck_hold_left: float = 0.0
 var _reverb_wet: float = 0.0
-var _listener: Node3D
+var _listener: AudioListener3D
 
 
 func _ready() -> void:
@@ -117,7 +117,11 @@ func has_bank(id: StringName) -> bool:
 ## would compress the left/right field and flatten exactly the directional cue the Gravewretch tell
 ## depends on.
 func set_listener(node: Node3D) -> void:
-	_listener = node
+	if _listener != null and is_instance_valid(_listener):
+		_listener.queue_free()
+	_listener = AudioListener3D.new()
+	node.add_child(_listener)
+	_listener.make_current()
 
 
 # --------------------------------------------------------------------------- playback

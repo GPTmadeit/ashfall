@@ -7,7 +7,7 @@ extends Node3D
 ## Any compile failure lands on stderr as a SHADER ERROR; scripts/test.sh greps for it.
 
 const SHADERS: Array[String] = [
-	"surface/character_toon_pbr",
+	"surface/character_pbr",
 	"surface/foliage_wind",
 	"surface/terrain_triplanar",
 	"surface/emissive_flicker",
@@ -17,7 +17,10 @@ const SHADERS: Array[String] = [
 	"vfx/dissolve_teleport",
 ]
 
-const POST_SHADER: String = "post/grade_and_grain"
+const POST_SHADERS: Array[String] = [
+	"post/grade_and_grain",
+	"post/grade_screen",
+]
 
 var _frames: int = 0
 
@@ -49,14 +52,15 @@ func _ready() -> void:
 
 	var canvas := CanvasLayer.new()
 	add_child(canvas)
-	var rect := ColorRect.new()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var post := ShaderMaterial.new()
-	post.shader = load("res://shaders/%s.gdshader" % POST_SHADER) as Shader
-	rect.material = post
-	canvas.add_child(rect)
+	for post_name: String in POST_SHADERS:
+		var rect := ColorRect.new()
+		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var post := ShaderMaterial.new()
+		post.shader = load("res://shaders/%s.gdshader" % post_name) as Shader
+		rect.material = post
+		canvas.add_child(rect)
 
-	print("--- shader compile check: %d spatial + 1 canvas ---" % index)
+	print("--- shader compile check: %d spatial + %d canvas ---" % [index, POST_SHADERS.size()])
 
 
 func _process(_delta: float) -> void:

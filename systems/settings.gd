@@ -82,7 +82,7 @@ func restore_defaults() -> void:
 
 ## Apply a value and persist. One entry point, so nothing can change a setting without saving it.
 func set_value(key: StringName, value: Variant) -> void:
-	if not has_method("get") or get(key) == null and not _has_property(key):
+	if not _has_property(key):
 		Log.warn("Settings", "unknown setting '%s'" % key)
 		return
 	set(key, value)

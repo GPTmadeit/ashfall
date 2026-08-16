@@ -59,7 +59,43 @@ extends Resource
 ## Rim colour written globally to every character shader, so actors always read against this fog.
 @export var rim_color: Color = Color(1.0, 0.85, 0.6)
 
-@export_group("Grade")
+@export_group("Exposure & tonemap")
+
+## Exposure in stops, applied before the filmic curve. This is a photographer's exposure, not a
+## brightness slider — it slides the whole image along the ACES shoulder.
+@export_range(-4.0, 4.0, 0.05) var exposure_ev: float = 0.0
+
+## White point handed to the ACES tonemapper. Below 1 clips sooner; above 1 holds more highlight.
+@export_range(0.5, 8.0, 0.1) var white_point: float = 1.6
+
+## Post-tonemap contrast, pivoting on 18 % grey.
+@export_range(0.5, 2.0, 0.01) var contrast: float = 1.0
+
+## Post-tonemap saturation. ACES over-saturates bright colour and usually wants pulling back.
+@export_range(0.0, 2.0, 0.01) var saturation: float = 0.95
+
+@export_group("Sky & scattering")
+
+## Horizon colour of the procedural sky. A flat background colour is the single most obvious tell
+## of an unfinished 3D scene; a gradient sky with a sun disk costs nothing on Mobile.
+@export var sky_horizon: Color = Color(0.62, 0.48, 0.36)
+
+## Zenith colour.
+@export var sky_top: Color = Color(0.24, 0.32, 0.46)
+
+## Ground bounce colour beneath the horizon.
+@export var sky_ground: Color = Color(0.16, 0.13, 0.11)
+
+## How strongly distant geometry takes the sky's colour. Aerial perspective is what makes a
+## backdrop read as far away rather than as a flat painted card.
+@export_range(0.0, 1.0, 0.01) var aerial_perspective: float = 0.6
+
+## How much the fog brightens when looking toward the sun. Real haze scatters forward; without this
+## fog reads as a uniform grey wash.
+@export_range(0.0, 1.0, 0.01) var fog_sun_scatter: float = 0.35
+
+## Bloom strength. Kept low — heavy bloom is the other classic tell of an amateur render.
+@export_range(0.0, 1.0, 0.01) var glow_strength: float = 0.22
 
 ## 32x32x32 LUT strip. Null keeps the previous LUT and only blends weight.
 @export var lut_texture: Texture2D
@@ -119,6 +155,18 @@ static func blend(a: BiomeMood, b: BiomeMood, t: float) -> BiomeMood:
 	out.sun_elevation = lerpf(a.sun_elevation, b.sun_elevation, k)
 	out.sun_azimuth = lerpf(a.sun_azimuth, b.sun_azimuth, k)
 	out.rim_color = a.rim_color.lerp(b.rim_color, k)
+
+	out.exposure_ev = lerpf(a.exposure_ev, b.exposure_ev, k)
+	out.white_point = lerpf(a.white_point, b.white_point, k)
+	out.contrast = lerpf(a.contrast, b.contrast, k)
+	out.saturation = lerpf(a.saturation, b.saturation, k)
+
+	out.sky_horizon = a.sky_horizon.lerp(b.sky_horizon, k)
+	out.sky_top = a.sky_top.lerp(b.sky_top, k)
+	out.sky_ground = a.sky_ground.lerp(b.sky_ground, k)
+	out.aerial_perspective = lerpf(a.aerial_perspective, b.aerial_perspective, k)
+	out.fog_sun_scatter = lerpf(a.fog_sun_scatter, b.fog_sun_scatter, k)
+	out.glow_strength = lerpf(a.glow_strength, b.glow_strength, k)
 
 	out.lut_texture = b.lut_texture if past_half else a.lut_texture
 	out.lut_blend = lerpf(a.lut_blend, b.lut_blend, k)

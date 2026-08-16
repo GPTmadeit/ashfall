@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=29 format=3]
 
 [ext_resource type="Script" path="res://actors/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/tuning/tuning_movement.tres" id="2_tuning"]
@@ -27,17 +27,15 @@
 [ext_resource type="Script" path="res://actors/player/states/stagger_state.gd" id="25_stagger"]
 [ext_resource type="Script" path="res://actors/player/states/death_state.gd" id="26_death"]
 [ext_resource type="Script" path="res://actors/player/states/flask_state.gd" id="27_flask"]
+[ext_resource type="Material" path="res://art/materials/mat_character_pbr.tres" id="mat_pbr"]
+[ext_resource type="Script" path="res://audio/footstep_emitter.gd" id="28_steps"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
 height = 1.8
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_placeholder"]
-albedo_color = Color(0.63, 0.65, 0.7, 1)
-roughness = 0.85
-
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
-material = SubResource("StandardMaterial3D_placeholder")
+material = ExtResource("mat_pbr")
 radius = 0.35
 height = 1.8
 
@@ -49,7 +47,7 @@ radius = 0.4
 height = 1.8
 
 [sub_resource type="BoxMesh" id="BoxMesh_facing"]
-material = SubResource("StandardMaterial3D_placeholder")
+material = ExtResource("mat_pbr")
 size = Vector3(0.36, 0.12, 0.12)
 
 [node name="Player" type="CharacterBody3D" node_paths=PackedStringArray("state_machine", "ledge_wall_ray", "ledge_floor_ray", "body", "combatant", "hurtbox", "hitbox")]
@@ -80,10 +78,12 @@ shape = SubResource("CapsuleShape3D_body")
 [node name="Mesh" type="MeshInstance3D" parent="Body"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 mesh = SubResource("CapsuleMesh_body")
+instance_shader_parameters/albedo_color = Color(0.63, 0.65, 0.7, 1)
 
 [node name="FacingNub" type="MeshInstance3D" parent="Body"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 1.45, 0)
 mesh = SubResource("BoxMesh_facing")
+instance_shader_parameters/albedo_color = Color(0.63, 0.65, 0.7, 1)
 
 [node name="LedgeWallRay" type="RayCast3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
@@ -169,3 +169,13 @@ script = ExtResource("26_death")
 
 [node name="Flask" type="Node" parent="StateMachine"]
 script = ExtResource("27_flask")
+
+[node name="GroundRay" type="RayCast3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+target_position = Vector3(0, -0.8, 0)
+collide_with_areas = true
+
+[node name="FootstepEmitter" type="Node3D" parent="." node_paths=PackedStringArray("ground_ray", "body")]
+script = ExtResource("28_steps")
+ground_ray = NodePath("../GroundRay")
+body = NodePath("..")

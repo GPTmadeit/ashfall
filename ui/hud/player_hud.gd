@@ -89,13 +89,20 @@ func _draw() -> void:
 		if index < _flask:
 			draw_rect(rect.grow(-pip * 0.18), flask_color)
 
+	# Right-hand safe inset: the notch and gesture bar eat different amounts on each edge, and the
+	# Embers readout hangs off the right one.
+	var window := DisplayServer.window_get_size()
+	var right_inset := 0.0
+	if window.x > 0:
+		right_inset = float(window.x - (safe.position.x + safe.size.x)) * scale.x
+
 	var font := get_theme_default_font()
 	var font_size := int(4.0 * px_per_mm * scale.y)
 	var text := "%s  %d" % [tr("UI_EMBERS"), _embers]
 	var extent := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size)
 	draw_string(
 		font,
-		Vector2(size.x - float(safe.size.x > 0) * margin - extent.x - margin, origin.y + extent.y),
+		Vector2(size.x - right_inset - extent.x - margin, origin.y + extent.y),
 		text,
 		HORIZONTAL_ALIGNMENT_RIGHT,
 		-1.0,

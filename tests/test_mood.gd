@@ -145,7 +145,7 @@ func test_dynamic_resolution_floor_is_respected() -> void:
 func test_every_declared_shader_file_exists_and_parses() -> void:
 	# docs/TECH.md §2 names nine. Any that are not written yet are reported, not silently skipped.
 	var declared := [
-		"surface/character_toon_pbr",
+		"surface/character_pbr",
 		"surface/foliage_wind",
 		"surface/terrain_triplanar",
 		"surface/emissive_flicker",
@@ -154,6 +154,7 @@ func test_every_declared_shader_file_exists_and_parses() -> void:
 		"vfx/water_flow",
 		"vfx/dissolve_teleport",
 		"post/grade_and_grain",
+		"post/grade_screen",
 	]
 	var missing: Array[String] = []
 	for name: String in declared:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://levels/level_root.gd" id="1_root"]
 [ext_resource type="PackedScene" path="res://actors/player/Player.tscn" id="2_player"]
@@ -11,6 +11,8 @@
 [ext_resource type="Material" path="res://art/materials/mat_terrain.tres" id="9_terrain"]
 [ext_resource type="Script" path="res://ui/hud/boss_health_bar.gd" id="10_bar"]
 [ext_resource type="Script" path="res://ui/hud/damage_number_pool.gd" id="11_numbers"]
+[ext_resource type="PackedScene" path="res://ui/hud/GameHud.tscn" id="hud_game"]
+[ext_resource type="PackedScene" path="res://ui/hud/ColorGrade.tscn" id="hud_grade"]
 
 [sub_resource type="Environment" id="Env_arena"]
 background_mode = 1
@@ -115,3 +117,7 @@ mouse_filter = 2
 script = ExtResource("10_bar")
 
 [node name="TouchControls" parent="HUD" instance=ExtResource("5_touch")]
+
+[node name="GameHud" parent="HUD" instance=ExtResource("hud_game")]
+
+[node name="ColorGrade" parent="." instance=ExtResource("hud_grade")]

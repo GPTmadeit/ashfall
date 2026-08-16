@@ -41,7 +41,7 @@ The facing nub is a deliberate stand-in for the *readability* the real silhouett
 replacement model that fails that test is not finished, whatever its poly count.
 
 > **Materials note.** The capsule carries a plain `StandardMaterial3D`, **not** the real
-> `character_toon_pbr` shader, because that shader does not exist until Phase 4. This is the one
+> `character_pbr` shader, because that shader does not exist until Phase 4. This is the one
 > place Phase 1 falls short of the "placeholders wear the real material" rule in `CLAUDE.md §4.2` —
 > unavoidable, and resolved by Phase 4 rather than deferred indefinitely.
 
@@ -63,7 +63,7 @@ the 3.5 m sprint gap, the 5.5 m impossible gap, the 5.6 m ledge wall, and the 11
 | ID | Placeholder | Needs | Format | Phase | Status |
 |---|---|---|---|---|---|
 | `ui_touch_glyphs` | `^` and `»` drawn as text in `TouchButton` | Real action icons, legible at 9 mm on a sunlit phone | SVG → atlas | 1 | `placeholder` |
-| `vfx_hit_flash` | **absent** — `character_toon_pbr.hit_flash` does not exist until Phase 4 | The white-lerp flash on every hit | shader uniform | 2 | `blocked on Phase 4` |
+| `vfx_hit_flash` | shader uniform exists and is now per-instance; **no driver writes it yet** | The white-lerp flash on every hit | shader uniform | 2 | `blocked on Phase 4` |
 | `ui_damage_numbers` | `Label3D` with the default font | Styled numerals, legible at arm's length | font + outline | 2 | `placeholder` |
 | `ui_joystick_ring` | `draw_arc` / `draw_circle` primitives | Styled stick base + knob art | SVG → atlas | 1 | `placeholder` |
 
@@ -93,3 +93,23 @@ the 3.5 m sprint gap, the 5.5 m impossible gap, the 5.6 m ledge wall, and the 11
 Stylized low-poly with hand-painted-looking textures survives mobile far better than
 semi-realistic — and it is what makes the toon shader sing. Source everything to that target;
 mixing a semi-realistic pack into a stylized set costs more time to fix than it saves.
+
+
+## Textures the realism pass needs (2026-08-15)
+
+Every material below currently samples `hint_default_white`, which means the code path is live and
+contributing nothing. These are the assets that turn the PBR overhaul from wiring into pixels.
+
+| Asset | Purpose | Size | Notes |
+|---|---|---|---|
+| `orm_character.png` | Occlusion / roughness / metallic, packed R/G/B | 1024² | One fetch instead of three. Linear, **not** sRGB |
+| `detail_normal_cloth.png` | Tight-tiled weave for the character shader at 9x | 512² | Tiling; normal-map import preset |
+| `detail_normal_ground.png` | Same job on terrain at 6x | 512² | Tiling |
+| `macro_noise.png` | Low-frequency terrain variation, ~40 m per repeat | 256², greyscale | Breaks visible tiling — the biggest single tell on ground |
+| `lut_<biome>.png` | 32×32×32 colour-grade strip, one per biome | 1024×32 | Fed to `Environment.adjustment_color_correction` |
+
+Until these exist, the shaders render as flat-roughness untextured PBR. That is a legitimate
+greybox state under `CLAUDE.md §4.2` — the real shader is applied and the real uniforms are wired —
+but it is not the finished look.
+
+---

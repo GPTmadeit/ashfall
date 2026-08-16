@@ -1,9 +1,11 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="PackedScene" path="res://actors/player/Player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://actors/player/player_camera.gd" id="2_camera"]
 [ext_resource type="Resource" path="res://data/tuning/tuning_camera.tres" id="3_camtuning"]
 [ext_resource type="PackedScene" path="res://ui/hud/TouchControls.tscn" id="4_touch"]
+[ext_resource type="PackedScene" path="res://ui/hud/GameHud.tscn" id="hud_game"]
+[ext_resource type="PackedScene" path="res://ui/hud/ColorGrade.tscn" id="hud_grade"]
 
 [sub_resource type="Environment" id="Environment_gym"]
 background_mode = 1
@@ -145,3 +147,7 @@ fov = 42.0
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="TouchControls" parent="HUD" instance=ExtResource("4_touch")]
+
+[node name="GameHud" parent="HUD" instance=ExtResource("hud_game")]
+
+[node name="ColorGrade" parent="." instance=ExtResource("hud_grade")]

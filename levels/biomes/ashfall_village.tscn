@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://levels/level_root.gd" id="1_root"]
 [ext_resource type="PackedScene" path="res://actors/player/Player.tscn" id="2_player"]
@@ -17,6 +17,8 @@
 [ext_resource type="Script" path="res://tools/prop_scatter.gd" id="15_scatter"]
 [ext_resource type="Material" path="res://art/materials/mat_foliage.tres" id="16_foliage"]
 [ext_resource type="Script" path="res://ui/hud/damage_number_pool.gd" id="17_numbers"]
+[ext_resource type="PackedScene" path="res://ui/hud/GameHud.tscn" id="hud_game"]
+[ext_resource type="PackedScene" path="res://ui/hud/ColorGrade.tscn" id="hud_grade"]
 
 [sub_resource type="Environment" id="Env_village"]
 background_mode = 1
@@ -319,3 +321,7 @@ fov = 42.0
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="TouchControls" parent="HUD" instance=ExtResource("5_touch")]
+
+[node name="GameHud" parent="HUD" instance=ExtResource("hud_game")]
+
+[node name="ColorGrade" parent="." instance=ExtResource("hud_grade")]

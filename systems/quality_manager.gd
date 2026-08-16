@@ -57,8 +57,11 @@ const TIERS: Dictionary[Tier, Dictionary] = {
 		"shadow_size": 1024,
 		"shadow_splits": 1,
 		"fog_card_fraction": 0.60,
-		"glow_enabled": true,
-		"glow_levels": 3,
+		# Off, deliberately. Enabling glow allocates a mip chain of the whole framebuffer, measured
+		# at 16 MB against a 60 MB texture budget on the Ashfall Village scene. MID is the tier the
+		# budget is defined on, and bloom is not worth a quarter of it.
+		"glow_enabled": false,
+		"glow_levels": 0,
 		"screen_texture_fx": false,
 	},
 	Tier.HIGH:

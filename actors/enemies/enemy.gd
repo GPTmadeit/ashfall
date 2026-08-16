@@ -258,11 +258,12 @@ func commit_state() -> StringName:
 	return STATE_ATTACK
 
 
-## Distance at which this enemy commits. Ranged and lunging enemies strike from much further
-## out than their melee reach.
+## Distance at which this enemy commits.
+##
+## Ranged and lunging archetypes already carry a much larger [member EnemyData.attack_range] in
+## their data -- the Cultist throws from 9 m, the Husk swings from 1.9 -- so this is one lookup
+## rather than a branch. It stays a method because a future archetype may want to scale it.
 func commit_range() -> float:
-	if data.is_ranged or data.lunges_from_offscreen:
-		return data.attack_range
 	return data.attack_range
 
 

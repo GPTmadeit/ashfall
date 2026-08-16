@@ -20,22 +20,19 @@
 [ext_resource type="Script" path="res://actors/enemies/states/enemy_lunge_state.gd" id="18_lunge"]
 [ext_resource type="Resource" path="res://data/moves/cadwyn_rust_slam.tres" id="20_phase2"]
 [ext_resource type="PackedScene" path="res://actors/enemies/Husk.tscn" id="21_add"]
+[ext_resource type="Material" path="res://art/materials/mat_enemy_pbr.tres" id="mat_pbr"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_husk"]
 radius = 0.55
 height = 2.6
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_husk"]
-albedo_color = Color(0.48, 0.24, 0.16, 1)
-roughness = 0.95
-
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_husk"]
-material = SubResource("StandardMaterial3D_husk")
+material = ExtResource("mat_pbr")
 radius = 0.55
 height = 2.6
 
 [sub_resource type="BoxMesh" id="BoxMesh_husk_nub"]
-material = SubResource("StandardMaterial3D_husk")
+material = ExtResource("mat_pbr")
 size = Vector3(0.36, 0.12, 0.12)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_husk_hit"]
@@ -70,10 +67,12 @@ shape = SubResource("CapsuleShape3D_husk")
 [node name="Mesh" type="MeshInstance3D" parent="Body"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
 mesh = SubResource("CapsuleMesh_husk")
+instance_shader_parameters/albedo_color = Color(0.48, 0.24, 0.16, 1)
 
 [node name="FacingNub" type="MeshInstance3D" parent="Body"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.54, 2.1, 0)
 mesh = SubResource("BoxMesh_husk_nub")
+instance_shader_parameters/albedo_color = Color(0.48, 0.24, 0.16, 1)
 
 [node name="Combatant" type="Node" parent="."]
 script = ExtResource("5_combatant")
