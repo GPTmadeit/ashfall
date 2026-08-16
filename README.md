@@ -12,7 +12,7 @@ away. The world does not get darker as you descend — it gets **wrong**.
 | **Language** | GDScript, statically typed |
 | **Target** | Android 16 (API 36), landscape, 1080×2400, mid-tier Snapdragon 7-series / Dimensity 8000-class |
 | **Performance** | 60 FPS target, 30 FPS floor on low tier |
-| **Status** | **Phases 1–4 built** — movement, combat, progression + saves, and the mood/shader system. Nine shaders compiling. Not yet run on a device. |
+| **Status** | **Phases 1–9 built** — movement, combat, progression, shaders/mood, level tooling + Ashfall Village, the enemy roster + Ser Cadwyn, UI/settings, and audio. 184 tests. **Never run on a device**; see [`docs/STORE_CHECKLIST.md`](docs/STORE_CHECKLIST.md) §2. |
 
 ---
 
@@ -27,6 +27,7 @@ away. The world does not get darker as you descend — it gets **wrong**.
 | [`docs/DEV_LOG.md`](docs/DEV_LOG.md) | One dated entry per phase: built / deferred / uncertain |
 | [`docs/ANIMATIONS.md`](docs/ANIMATIONS.md) | The animation-name contract. Code never inlines a clip name. |
 | [`docs/ASSET_MANIFEST.md`](docs/ASSET_MANIFEST.md) | Every placeholder and the real asset it needs |
+| [`docs/STORE_CHECKLIST.md`](docs/STORE_CHECKLIST.md) | Submission checklist, and the list of outstanding device measurements |
 
 ---
 

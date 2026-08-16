@@ -88,6 +88,25 @@ for scene in res://tests/MovementCheck.tscn res://tests/CombatCheck.tscn; do
   report "$scene" "$status"
 done
 
+# --------------------------------------------------------------- budget check
+# Real renderer again, for the same reason: the headless dummy rasteriser reports zero for every
+# render monitor, so a headless budget check would happily pass a scene with ten thousand draw calls.
+printf '
+%s==> budget check (real renderer)%s
+' "$YEL" "$OFF"
+if [ "${SKIP_SHADER_CHECK:-0}" = "1" ]; then
+  printf '%s[SKIP]%s SKIP_SHADER_CHECK=1
+' "$YEL" "$OFF"
+else
+  for budget_scene in res://tests/BudgetVillage.tscn res://tests/BudgetArena.tscn; do
+    out="$(timeout "$SUITE_TIMEOUT" "$GODOT" --path . "$budget_scene" </dev/null 2>&1 | tr -d '')"
+    status=$?
+    printf '%s
+' "$out" | grep -E '^  (PASS|FAIL|INFO)|^--- ' || true
+    report "$budget_scene" "$status"
+  done
+fi
+
 # ------------------------------------------------------------- shader compile
 # Deliberately NOT --headless. The dummy rasteriser skips shader compilation entirely, so a headless
 # run proves only that the .gdshader files parse as resources -- it cannot catch a removed builtin or

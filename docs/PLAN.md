@@ -256,7 +256,7 @@ enough to argue with.
 
 ---
 
-## Phase 9 — Ship pass
+## Phase 9 — Ship pass ⚠️ *(tooling + budget gate built; every device measurement outstanding)*
 
 **Deliverables**
 - Profiling against every budget in `CLAUDE.md §3`; texture atlasing; draw-call reduction.
@@ -271,6 +271,12 @@ enough to argue with.
    resolution, not by a stutter).
 3. A signed AAB uploads to the Play Console without warnings.
 4. `zipalign -c -P 16` verification passes.
+
+> **Status.** The budget gate measures real scenes with a real renderer — **Village 27 draw calls /
+> 8,152 tris, Arena 10 / 7,008**, both well inside the limits. `scripts/build.sh` (with 16 KB
+> alignment verification) and `scripts/perf.sh` (with a 20-minute thermal mode) are written, as are
+> the pause/resume and leak tests and `docs/STORE_CHECKLIST.md`. **Every on-device measurement is
+> outstanding** and cannot be taken from this machine. See `STORE_CHECKLIST.md` §2.
 
 ---
 
