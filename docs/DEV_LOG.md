@@ -12,6 +12,87 @@ Newest entry at the top.
 
 ---
 
+## 2026-08-15 — Orphan sweep: the bloodstain loop, hit feedback, and status effects
+
+A follow-on audit for the same defect class the realism pass turned up: **code that was written,
+tested, correct, and connected to nothing.** Five found, all closed.
+
+The check that found them: for every script, does its `res://` path appear in any scene, does its
+`class_name` appear in any other script, or is it an autoload? It is now
+`tools/find_orphans.py`, wired into `scripts/lint.sh` as a gate step, because the unit suite
+**cannot** catch this failure mode by construction — a well-tested orphan passes every test it has,
+and every defect below was green in CI.
+
+Deliberately, the check does not count references from `tests/`. A script reached only by its own
+test is still unreachable in the game, and that distinction is exactly what found the last two:
+`StatAllocation` and `LevelChunk` both looked referenced until test files were excluded.
+
+### Built
+
+- **`actors/npc/Bloodstain.tscn`** — the pickup. This one mattered: `GameState` had always tracked
+  the dropped purse correctly, `LevelRoot._place_bloodstain()` had always been called on level
+  entry, and `bloodstain.gd` had always been written — but no scene existed for `bloodstain_scene`
+  to point at, so the export was null in every level and **the pickup never appeared in the world**.
+  The whole Souls loop — die, lose the purse, walk back for it — was unclosable in practice. Wired
+  into Ashfall Village and Cadwyn Arena.
+- **`combat/hit_feedback.gd`** — drives `hit_flash`, `poise_break_glow` and `dissolve_amount` on all
+  seven actors. Writes through `set_instance_shader_parameter`, never the material: the roster
+  shares one `ShaderMaterial` to batch, so a material write would flash every enemy on screen when
+  one got hit. Stops processing the moment there is nothing to animate, so an idle crowd costs
+  nothing (`CLAUDE.md §3`).
+- **`combat/status_tracker.gd`** plus `Combatant` integration and `DamagePacket.status` — the
+  consumer `StatusEffect` never had. Build-up is a threshold, not damage-over-time: a Rot flask does
+  nothing until the meter fills, which is what makes it a resource the player manages by retreating
+  rather than a tax they cannot respond to. `data/status/status_rot.tres` authored and hung on the
+  Crow-Mask Cultist via a new `EnemyData.inflicts`, so the path is exercised end to end.
+- **`StatAllocation` wired**, the fifth orphan and the last unreachable Phase 7 screen. It opens on
+  `EventBus.rested_at_wayshrine` rather than being placed in levels, so the Wayshrine never has to
+  know a level-up screen exists (`CLAUDE.md §2`). Also given `PROCESS_MODE_ALWAYS` — it pauses the
+  tree itself, so without that its own buttons went dead and the player would be stuck at a
+  Wayshrine with no way to close it.
+- **`tools/find_orphans.py`**, and a new `orphaned scripts` step in `scripts/lint.sh`.
+  `LevelChunk` is the one allowed entry: a `@tool` authoring aid dragged into a scene by hand, so it
+  is referenced by the levels a designer builds rather than by any shipped scene.
+- **`tests/test_feedback_loop.gd`** (7 tests) and **`tests/test_status.gd`** (12 tests).
+  203 tests / 1150 asserts total, up from 184 / 1099.
+
+### Fixed
+
+- **`HitFeedback.flash()` wrote full strength only on the next frame.** On any frame longer than
+  `hit_flash_duration` — a hitch, or the 33 ms low-tier budget against a 120 ms flash — the decay
+  ran first and landed on zero, dropping the flash entirely. It now writes 1.0 immediately; the one
+  guaranteed lit frame is the whole point of the effect. Found by a test that failed for what looked
+  like a test-harness reason and was not.
+- **`Combatant.reset()` did not clear statuses**, so a respawned player would still be rotting from
+  the hit that killed them. Caught while writing the test, before it could ship.
+- **`StatusEffect`'s doc comment described a contract that did not exist** — it claimed
+  `DamagePacket` had to be able to name one, and `DamagePacket` had no such field for three phases.
+  Now true rather than rewritten away.
+
+### Uncertain / deviations
+
+- **`data/status/` is a new folder** under `data/`, which `CLAUDE.md §5` does not list. Consistent
+  with the existing `tuning/ enemies/ items/ biomes/ stats/` split; flagging it because the layout
+  section is meant to be exhaustive.
+- **Status build-up has no HUD.** `Combatant.status_buildup_changed` carries the fraction ready for
+  a bar and nothing draws it, so a player currently has no warning before rot triggers. That is a
+  genuine playability gap, not a stylistic one.
+- **Rot is the only authored effect**, and only the Cultist inflicts it. Bleed and the Bell-Bearer
+  buff are still absent.
+- **Phases 6–9 DEV_LOG entries backfilled** from commit history this session and labelled as such.
+  Reconstructed from the commits, not re-derived from the code.
+- **Still never run on an Android device.** Every number in this log is desktop.
+
+### Deferred / suggested
+
+- A build-up bar in `PlayerHud`, fed by `status_buildup_changed`.
+- Bleed, plus a `StatusEffect` subclass for anything needing real `on_apply` behaviour rather than
+  damage over time.
+- An equivalent orphan check for `.tscn` and `.tres` files. `Bloodstain.tscn` did not exist at all,
+  but an unreferenced *scene* would slip through today exactly as the scripts did.
+
+---
+
 ## 2026-08-15 — Realism pass: PBR overhaul, and seven wiring defects closed
 
 ### Built
@@ -91,6 +172,159 @@ Seven defects found by audit, all confirmed before changing anything:
 - A macro-noise texture for the terrain — same situation, the code path is live and the sampler is
   white.
 - Backfill the four missing `DEV_LOG` entries from the commit history.
+
+---
+
+## 2026-08-15 — Phase 9: ship pass — budget gate, build pipeline, lifecycle tests
+
+> Backfilled 2026-08-15 from commit `f8cdedc`. `CLAUDE.md §6.5` requires an entry per phase and this
+> one was missed at the time. Reconstructed from that commit and its diff, not re-derived.
+
+### Built
+
+- **`tests/BudgetVillage.tscn` / `BudgetArena.tscn`** — budgets asserted with a **real** rendering
+  driver. Headless would have been worthless: the dummy rasteriser reports zero for every render
+  monitor, so a headless budget check passes a scene with ten thousand draw calls.
+  Village 27 draws / 8,152 tris; Arena 10 / 7,008. Draw calls and triangles transfer to the device
+  unchanged; frame time and VRAM do not, so frame time is reported and not enforced.
+- **`scripts/build.sh`** — APK and AAB export. Runs both gates first and refuses to build on a red
+  suite. The AAB path verifies 16 KB page alignment on every LOAD segment, because Play rejects
+  0x1000-aligned uploads and a Gradle plugin or old NDK anywhere in the chain can silently undo
+  Godot's alignment. Signing comes from environment variables, never a committed file.
+- **`scripts/perf.sh`** — `gfxinfo` framestats parsing, with a `--thermal` mode sampling every 30 s
+  for 20 minutes.
+- **`tests/test_lifecycle.gd`** — pause/resume correctness and leak checks: that
+  `NOTIFICATION_APPLICATION_PAUSED` writes a readable save, that twelve rapid autosaves still leave
+  a loadable file, that a backup exists after the second write, and that audio voices and attack
+  tokens are released rather than leaked.
+- **`docs/STORE_CHECKLIST.md`** — ordered, blocking items marked.
+
+### Uncertain / deviations
+
+- **Phase 9 is not complete and cannot be from this machine.** Every on-device item is outstanding:
+  60 FPS on mid tier, the 30 FPS low-tier floor, the thermal soak, fog-card depth read cost, touch
+  latency against the parry window, 9 mm targets, camera framing, force-close correctness. The
+  tooling to measure all of it exists; the measurements do not.
+
+---
+
+## 2026-08-15 — Phase 8: audio — bus layout, pooled voices, stems, ducking, footsteps
+
+> Backfilled 2026-08-15 from commit `45faf9a`.
+
+### Built
+
+The mix, around three decisions:
+
+- **The pool never grows.** 24 positional voices created once at ready and reused — `CLAUDE.md §3`
+  forbids per-frame allocation and audio is the most frequent spawn in a fight. When every voice is
+  busy a claim steals the lowest-priority, oldest voice, and **never** one of higher priority than
+  itself. A footstep landing during a Gravewretch rattle simply does not play, which is the right
+  failure: losing that tell to a puddle of grass sounds costs the player a life.
+- **Gameplay signals are not set dressing.** Banks flagged `is_gameplay_signal` are exempt from
+  distance falloff and occlusion entirely and sit at the top of the stealing order. The GDD requires
+  the Gravewretch lunge to be survivable on audio alone and the Bell-Bearer bell to be audible
+  before it is visible; neither survives being attenuated by a wall.
+- **Ducking is a target, not an event.** 0.08 s attack, 0.35 s hold, 1.2 s release. Duck-on-trigger
+  with a fixed release pumps audibly the moment two hits land close together. A riposte or parry
+  ducks harder than an ordinary hit.
+
+Also: a bus layout with reverb send (driven by `BiomeMood.reverb_wet`), muffle bus, SFX compressor
+and Master limiter — layered stems plus a boss plus adds will clip, and clipping on a phone speaker
+is indistinguishable from a broken file. `SoundBank` picks takes without repeating the last one,
+with pitch and volume jitter. Five stems mixed by **gain** rather than started and stopped, so they
+stay sample-locked; starting a stem on demand drifts it out of phase within a bar and turns a
+layered score into a smear. Footsteps driven by **distance travelled**, not a timer, which desyncs
+the moment the actor changes speed; surfaces tagged on the ground rather than the walker, so a new
+surface needs no actor changes.
+
+### Fixed
+
+- `MoodDirector.snap_to()` applied a mood but never emitted `mood_changed`, so entering a level set
+  the visuals and silently skipped every listener that only hears gradual transitions — which is the
+  entire audio mix. Reverb and stems would have been wrong on every level entry.
+- Added `AudioDirector.stop_all()` for scene transitions, where a footstep from the level you just
+  left has no business finishing in the one you entered.
+
+### Uncertain / deviations
+
+- **No audio assets exist.** Every bank is empty until real sound is sourced. The tests assert the
+  *policy* — which voice, which bus, which gain — because policy is what silently regresses.
+  **Nothing has been heard.**
+
+---
+
+## 2026-08-15 — Phase 7 (partial): settings, localization, HUD, pause, death, stat allocation
+
+> Backfilled 2026-08-15 from commit `ad9b6ef`.
+
+### Built
+
+- **Settings**, persisted to its own `ConfigFile` rather than through `SaveSystem`. Deliberate:
+  settings must survive deleting a save, and a player who wipes a run should not lose their control
+  layout and accessibility options with it. A plain class with a lazy singleton accessor, **not** a
+  tenth autoload — `CLAUDE.md §2` sets the bar at "two unrelated systems need it and nothing in the
+  tree can own it", and a settings blob is neither.
+- **`ui/strings.csv`** — 64 keys, registered as a translation. Every user-facing string in the new
+  UI goes through `tr()`. The tests check that required keys exist **and** that none is duplicated;
+  a duplicate silently wins or loses by load order, which is the worst kind of localization bug
+  because it only appears in one language.
+- **`PlayerHud`** — health, stamina, flask, Embers. Sized in **millimetres** from screen DPI rather
+  than pixels; a pixel-sized HUD shrinks on exactly the dense panels where it is already hardest to
+  read. Flask charges are pips, because a two-thirds-full bar does not tell you whether that is one
+  drink or two.
+- **`PauseMenu`** — also the Android predictive-back target. `NOTIFICATION_WM_GO_BACK_REQUEST` opens
+  it rather than killing the activity, which would otherwise close the game mid-fight and lose the
+  run. Pausing autosaves.
+- **`DeathScreen`** — listens on `EventBus.player_died` so it needs no wiring in any level.
+  Deliberately does **not** pause the tree: the bloodstain drop and autosave happen before it
+  appears, and pausing mid-write is how a save gets truncated.
+- **`StatAllocation`**, deferred from Phase 3. Buying a level and spending the point are separate
+  actions — Souls-likes merge them into one confirm, which means a misclick costs the level as well
+  as the point. Here a level banks a point and you can hold three while deciding.
+
+### Uncertain / deviations
+
+- **Not done**: the settings *screen* itself (the model and persistence are complete and tested; the
+  sliders are not), the main menu, loading screens, the drag-to-move control layout editor (offsets
+  persist and round-trip; the dragging UI does not exist), and the colourblind palettes are an enum
+  with no LUTs behind them — the same blocked LUT pipeline as Phase 4.
+- **None of these screens was instantiated in any scene.** Found and fixed 2026-08-15 — see the
+  realism-pass entry. They were correct, tested code that had never once been on screen.
+
+---
+
+## 2026-08-14 — Phase 6: enemy roster and Ser Cadwyn the Rusted
+
+> Backfilled 2026-08-15 from commit `e489f90`.
+
+### Built
+
+All five enemies plus the first boss. The roster is data — adding a variant is a `.tres` per
+`CLAUDE.md §1` — but four needed genuinely new behaviour, and that is where the work went:
+
+- **Crow-Mask Cultist** — throws rot flasks on a ballistic arc **solved for the actual distance**,
+  so a flask thrown at 4 m and one at 12 m both land instead of the near one sailing overhead.
+  Retreats when closed on: a ranged enemy that stands and fights once cornered is just a worse melee
+  enemy, and giving ground is what makes closing on it the correct answer.
+- **Warden** — a shield absorbing 80 % of **frontal** damage only, dropped during the attack windup.
+  Both halves matter: flanking has to work or "parry or flank" is a lie, and a Warden that guarded
+  while swinging would have no opening at all.
+- **Gravewretch** — a pounce with a 0.5 s dead-still telegraph, carried on
+  `EventBus.enemy_telegraphed`. In the shipped game that tell is audio (Phase 8); the timing window
+  exists now so hooking the sound up later changes nothing about the behaviour.
+- **Bell-Bearer** — an aura buffing nearby allies, written as a node on the Bearer rather than a
+  status effect on its allies, so the buff vanishes the instant it dies. Otherwise the reason to
+  prioritise it disappears.
+- **Ser Cadwyn** — 1450 HP, two phases at the GDD 55 % threshold, a phase-2 rust slam that is a
+  guaranteed poise break, two Husk adds on transition, a fog gate that seals on entry and opens
+  permanently on death, and an HP bar marking the phase thresholds so the change is visible coming.
+
+### Uncertain / deviations
+
+- **`StatusEffect` was never wired to anything.** Its own doc comment claims `DamagePacket` has to
+  be able to name one; `DamagePacket` has no such field. The Bell-Bearer aura deliberately avoided
+  it (above), which left the class with no consumer at all. Noted 2026-08-15.
 
 ---
 

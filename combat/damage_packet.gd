@@ -41,6 +41,15 @@ var is_riposte: bool = false
 ## defender does not get cheap blocks as well.
 var raw_amount: float = 0.0
 
+## Status effect this hit builds up, if any. Null for an ordinary blow.
+##
+## Carried on the packet rather than looked up from the weapon, because the packet is the entire
+## shared vocabulary between the player and enemies — a Hurtbox must never have to ask what hit it.
+var status: StatusEffect = null
+
+## Build-up applied per landed hit, before the target resistance.
+var status_buildup: float = 1.0
+
 
 ## Convenience constructor. Keeps [Hitbox] free of eleven assignment lines.
 static func create(

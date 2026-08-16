@@ -1,4 +1,4 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://actors/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://data/tuning/tuning_movement.tres" id="2_tuning"]
@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://actors/player/states/flask_state.gd" id="27_flask"]
 [ext_resource type="Material" path="res://art/materials/mat_character_pbr.tres" id="mat_pbr"]
 [ext_resource type="Script" path="res://audio/footstep_emitter.gd" id="28_steps"]
+[ext_resource type="Script" path="res://combat/hit_feedback.gd" id="fx_feedback"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -179,3 +180,10 @@ collide_with_areas = true
 script = ExtResource("28_steps")
 ground_ray = NodePath("../GroundRay")
 body = NodePath("..")
+
+[node name="HitFeedback" type="Node" parent="." node_paths=PackedStringArray("meshes", "actor", "combatant")]
+script = ExtResource("fx_feedback")
+meshes = [NodePath("Body/Mesh"), NodePath("Body/FacingNub")]
+actor = NodePath("..")
+combatant = NodePath("../Combatant")
+combat_tuning = ExtResource("13_ctuning")

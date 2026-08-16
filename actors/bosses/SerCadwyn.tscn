@@ -1,4 +1,4 @@
-[gd_scene load_steps=27 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://actors/bosses/boss.gd" id="1_enemy"]
 [ext_resource type="Resource" path="res://data/enemies/boss_cadwyn.tres" id="2_data"]
@@ -21,6 +21,7 @@
 [ext_resource type="Resource" path="res://data/moves/cadwyn_rust_slam.tres" id="20_phase2"]
 [ext_resource type="PackedScene" path="res://actors/enemies/Husk.tscn" id="21_add"]
 [ext_resource type="Material" path="res://art/materials/mat_enemy_pbr.tres" id="mat_pbr"]
+[ext_resource type="Script" path="res://combat/hit_feedback.gd" id="fx_feedback"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_husk"]
 radius = 0.55
@@ -141,3 +142,10 @@ script = ExtResource("17_retreat")
 
 [node name="Lunge" type="Node" parent="StateMachine"]
 script = ExtResource("18_lunge")
+
+[node name="HitFeedback" type="Node" parent="." node_paths=PackedStringArray("meshes", "actor", "combatant")]
+script = ExtResource("fx_feedback")
+meshes = [NodePath("Body/Mesh"), NodePath("Body/FacingNub")]
+actor = NodePath("..")
+combatant = NodePath("../Combatant")
+combat_tuning = ExtResource("3_ctuning")

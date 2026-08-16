@@ -217,6 +217,7 @@ func receive_hit(packet: DamagePacket) -> DamagePacket.Result:
 		return DamagePacket.Result.BLOCKED
 	combatant.apply_damage(resolved)
 	combatant.apply_poise_damage(packet.poise_damage)
+	_apply_status(packet)
 	combatant.apply_hitstop(
 		combat_tuning.hitstop_for(packet.poise_damage >= 30.0, multiplier > 1.0)
 	)
@@ -225,6 +226,18 @@ func receive_hit(packet: DamagePacket) -> DamagePacket.Result:
 	packet.is_riposte = multiplier > 1.0
 	EventBus.damage_dealt.emit(self, packet, DamagePacket.Result.HIT)
 	return DamagePacket.Result.HIT
+
+
+## Feed the packet's status build-up into the combatant, scaled by this enemy's resistance.
+##
+## Resistance slows the METER rather than weakening the effect. A rot-resistant enemy should take
+## longer to succumb, not succumb to a milder rot -- otherwise high resistance would silently change
+## what the effect does instead of how hard it is to land.
+func _apply_status(packet: DamagePacket) -> void:
+	if packet.status == null or combatant == null:
+		return
+	var resist := data.resist_for(packet.status.damage_type)
+	combatant.apply_status(packet.status, packet.status_buildup * (1.0 - resist))
 
 
 ## Build the packet for the swing in progress.
@@ -237,6 +250,8 @@ func build_damage_packet() -> DamagePacket:
 	var packet := DamagePacket.create(raw, raw, data.weapon.damage_type, self, global_position)
 	packet.poise_damage = active_move.poise_damage
 	packet.hitstop = combat_tuning.hitstop_light
+	packet.status = data.inflicts
+	packet.status_buildup = data.inflict_buildup
 	return packet
 
 

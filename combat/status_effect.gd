@@ -3,9 +3,13 @@ extends Resource
 
 ## Base for timed effects applied to a [Combatant] — rot build-up, bleed, buffs from a Bell-Bearer.
 ##
-## Phase 2 ships the base and the application contract only; concrete effects arrive with the
-## enemies that inflict them in Phase 6 ([code]CLAUDE.md §4.4[/code]). It exists now because
-## [DamagePacket] has to be able to name one.
+## Carried on a [DamagePacket] and applied by whatever receives the hit; tracked per-target by a
+## [StatusTracker] inside the [Combatant]. Concrete effects are [code].tres[/code] files under
+## [code]data/status/[/code] — subclassing is only needed for an effect whose [method on_apply] has
+## to do something beyond damage over time.
+##
+## Build-up, not damage-over-time: nothing happens until [member stacks_to_trigger] applications
+## land. That threshold is what makes the effect a resource the player manages by retreating.
 
 ## Identifier, used for stacking rules and HUD icons.
 @export var id: StringName = &"none"

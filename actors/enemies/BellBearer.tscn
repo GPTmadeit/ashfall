@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://actors/enemies/enemy.gd" id="1_enemy"]
 [ext_resource type="Resource" path="res://data/enemies/enemy_bell_bearer.tres" id="2_data"]
@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://actors/enemies/states/enemy_retreat_state.gd" id="17_retreat"]
 [ext_resource type="Script" path="res://actors/enemies/states/enemy_lunge_state.gd" id="18_lunge"]
 [ext_resource type="Material" path="res://art/materials/mat_enemy_pbr.tres" id="mat_pbr"]
+[ext_resource type="Script" path="res://combat/hit_feedback.gd" id="fx_feedback"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_husk"]
 radius = 0.35
@@ -137,3 +138,10 @@ script = ExtResource("18_lunge")
 [node name="BellAura" type="Node3D" parent="." node_paths=PackedStringArray("bearer")]
 script = ExtResource("19_aura")
 bearer = NodePath("..")
+
+[node name="HitFeedback" type="Node" parent="." node_paths=PackedStringArray("meshes", "actor", "combatant")]
+script = ExtResource("fx_feedback")
+meshes = [NodePath("Body/Mesh"), NodePath("Body/FacingNub")]
+actor = NodePath("..")
+combatant = NodePath("../Combatant")
+combat_tuning = ExtResource("3_ctuning")

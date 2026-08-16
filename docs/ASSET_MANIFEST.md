@@ -113,3 +113,15 @@ greybox state under `CLAUDE.md §4.2` — the real shader is applied and the rea
 but it is not the finished look.
 
 ---
+
+## Placeholders introduced 2026-08-15 (orphan sweep)
+
+| Placeholder | Primitive | Real material applied | What the final asset needs |
+|---|---|---|---|
+| `Bloodstain` marker | `CylinderMesh`, 10 segments, 0.9 m | `mat_bloodstain` on `emissive_flicker` | A drifting ember-mote particle wisp, not a solid mesh. ~200 tris, 1 material, 256² alpha sheet, no animation clips — the flicker is already in the shader |
+
+The bloodstain also carries a shadowless `OmniLight3D` at 4.5 m. That is deliberate and should
+survive into the final asset: it is the only thing that makes the pickup findable through fog, and
+`CLAUDE.md §3` allows two shadow-casting omnis on screen — this is not one of them.
+
+---

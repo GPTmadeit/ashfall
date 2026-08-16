@@ -109,6 +109,24 @@ else
   fi
 fi
 
+# --------------------------------------------------- orphaned scripts
+#
+# A script nothing can reach. The unit suite CANNOT catch this by construction -- a well-tested
+# orphan passes every test it has -- and it has bitten twice: the whole Phase 7 UI wired into no
+# scene, and Bloodstain with no scene to instantiate, which left the Souls death loop unclosable.
+step "orphaned scripts"
+if ! command -v python >/dev/null 2>&1; then
+  skip "python not found"
+else
+  if out="$(python tools/find_orphans.py 2>&1)"; then
+    ok "$(printf '%s' "$out" | tail -1)"
+  else
+    printf '%s
+' "$out"
+    fail "unreachable scripts — wire, reference, delete, or justify in tools/find_orphans.py"
+  fi
+fi
+
 # ------------------------------------------------------------------ verdict
 printf '\n'
 if [ "$FAILED" -ne 0 ]; then

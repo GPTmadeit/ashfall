@@ -310,6 +310,10 @@ func receive_hit(packet: DamagePacket) -> DamagePacket.Result:
 
 	combatant.apply_damage(packet.amount)
 	combatant.apply_poise_damage(packet.poise_damage)
+	# Rot build-up lands whether or not the blow staggered. Armour resistance is already folded into
+	# packet.amount by Damage; the meter takes the raw application.
+	if packet.status != null:
+		combatant.apply_status(packet.status, packet.status_buildup)
 	if packet.hitstop > 0.0:
 		combatant.apply_hitstop(packet.hitstop)
 	EventBus.damage_dealt.emit(self, packet, DamagePacket.Result.HIT)

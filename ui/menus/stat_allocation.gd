@@ -36,11 +36,22 @@ var _rows: Dictionary[StatBlock.Stat, Label] = {}
 
 
 func _ready() -> void:
+	# It pauses the tree itself, so it has to keep processing once paused -- otherwise its own
+	# buttons go dead and the player is stuck at the Wayshrine with no way to close it.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
 	_build()
 	GameState.level_changed.connect(_on_state_changed)
 	GameState.embers_changed.connect(_on_embers_changed)
+
+	# Resting is a fact on the bus, so this screen needs no wiring in any level and the Wayshrine
+	# never has to know a level-up screen exists (CLAUDE.md §2).
+	EventBus.rested_at_wayshrine.connect(_on_rested)
+
+
+func _on_rested(_shrine_id: String) -> void:
+	open()
 
 
 ## Show the screen and pause the world behind it.

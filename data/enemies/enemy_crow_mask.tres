@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="EnemyData" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://data/enemies/enemy_data.gd" id="1_enemy"]
 [ext_resource type="Resource" path="res://data/stats/cultist_stats.tres" id="2_stats"]
 [ext_resource type="Resource" path="res://data/items/cultist_flask.tres" id="3_weapon"]
 [ext_resource type="PackedScene" path="res://combat/RotFlask.tscn" id="4_projectile"]
 [ext_resource type="Resource" path="res://data/moves/cultist_throw.tres" id="5_move0"]
+[ext_resource type="Resource" path="res://data/status/status_rot.tres" id="rot"]
 
 [resource]
 script = ExtResource("1_enemy")
@@ -27,3 +28,5 @@ recover_time = 0.9
 is_ranged = true
 projectile_scene = ExtResource("4_projectile")
 retreat_range = 5.5
+inflicts = ExtResource("rot")
+inflict_buildup = 1.0

@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://levels/level_root.gd" id="1_root"]
 [ext_resource type="PackedScene" path="res://actors/player/Player.tscn" id="2_player"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://ui/hud/damage_number_pool.gd" id="11_numbers"]
 [ext_resource type="PackedScene" path="res://ui/hud/GameHud.tscn" id="hud_game"]
 [ext_resource type="PackedScene" path="res://ui/hud/ColorGrade.tscn" id="hud_grade"]
+[ext_resource type="PackedScene" path="res://actors/npc/Bloodstain.tscn" id="stain"]
 
 [sub_resource type="Environment" id="Env_arena"]
 background_mode = 1
@@ -34,6 +35,7 @@ world_environment = NodePath("Environment")
 sun = NodePath("Sun")
 camera_rig = NodePath("CameraRig")
 level_id = "cadwyn_arena"
+bloodstain_scene = ExtResource("stain")
 
 [node name="Environment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env_arena")

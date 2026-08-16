@@ -20,6 +20,15 @@ signal died
 ## Stamina emptied by a block. Distinct from [signal poise_broken] — different cause, same look.
 signal guard_broken
 
+## A build-up meter filled and its effect went live.
+signal status_triggered(effect: StatusEffect)
+
+## A build-up meter moved. Drives the HUD bar; carries the fraction so the HUD needs no lookup.
+signal status_buildup_changed(effect: StatusEffect, fraction: float)
+
+## An effect ran out or was cleansed.
+signal status_expired(effect: StatusEffect)
+
 ## Stat block driving the derived pools. The player's is a live run copy; an enemy's comes from its
 ## [EnemyData].
 @export var stats: StatBlock
@@ -45,6 +54,10 @@ var is_staggered: bool = false
 var _stamina_idle: float = 0.0
 var _poise_idle: float = 0.0
 var _hitstop: float = 0.0
+
+# Trackers are allocated on application, never in tick(). CLAUDE.md §3 forbids per-frame
+# allocation, and an enemy pack applying rot every swing is exactly the busy case that matters.
+var _statuses: Array[StatusTracker] = []
 
 
 func _ready() -> void:
@@ -79,6 +92,8 @@ func reset() -> void:
 	health_changed.emit(health, stats.max_health())
 	stamina_changed.emit(stamina, stats.max_stamina())
 	poise_changed.emit(poise, max_poise)
+	# A respawned player must not still be rotting from the hit that killed them.
+	clear_statuses()
 
 
 ## Advance timers. The owner calls this from its own physics step so freeze ordering stays explicit.
@@ -102,7 +117,86 @@ func tick(delta: float) -> bool:
 		poise = minf(max_poise, poise + rate * delta)
 		poise_changed.emit(poise, max_poise)
 
+	_tick_statuses(delta)
 	return true
+
+
+## Advance every active status and drop the finished ones.
+##
+## Iterated backwards so removal cannot skip an element, and damage is applied after the loop so an
+## effect that kills the target cannot mutate the array mid-iteration.
+func _tick_statuses(delta: float) -> void:
+	if _statuses.is_empty():
+		return
+
+	var total := 0.0
+	for i in range(_statuses.size() - 1, -1, -1):
+		var tracker := _statuses[i]
+		total += tracker.tick(delta)
+		if tracker.is_finished():
+			tracker.effect.on_expire(self)
+			status_expired.emit(tracker.effect)
+			_statuses.remove_at(i)
+
+	if total > 0.0:
+		apply_damage(total)
+
+
+## Add [param amount] of build-up for [param effect]. Returns true if this application triggered it.
+##
+## The damage school is [i]not[/i] checked here — resistance is applied to the build-up amount by
+## the caller, because a target with high rot resistance should fill the meter more slowly rather
+## than take a weaker effect once it fills.
+func apply_status(effect: StatusEffect, amount: float = 1.0) -> bool:
+	if effect == null or is_dead:
+		return false
+
+	var tracker := _find_status(effect.id)
+	if tracker == null:
+		tracker = StatusTracker.create(effect)
+		_statuses.append(tracker)
+
+	var triggered := tracker.apply(amount)
+	status_buildup_changed.emit(effect, tracker.buildup_fraction())
+	if triggered:
+		effect.on_apply(self)
+		status_triggered.emit(effect)
+		# A zero-duration effect is instantaneous: it fires and is gone in the same call, so it
+		# never reaches _tick_statuses and would otherwise linger at full build-up forever.
+		if tracker.is_finished():
+			effect.on_expire(self)
+			status_expired.emit(effect)
+			_statuses.erase(tracker)
+	return triggered
+
+
+## The tracker for [param id], or null.
+func _find_status(id: StringName) -> StatusTracker:
+	for tracker: StatusTracker in _statuses:
+		if tracker.effect.id == id:
+			return tracker
+	return null
+
+
+## True while [param id] is triggered and running.
+func has_status(id: StringName) -> bool:
+	var tracker := _find_status(id)
+	return tracker != null and tracker.is_active
+
+
+## Build-up on [param id], 0–1. Zero when nothing has been applied.
+func status_fraction(id: StringName) -> float:
+	var tracker := _find_status(id)
+	return 0.0 if tracker == null else tracker.buildup_fraction()
+
+
+## Drop every status without running its expiry. Used by [method reset] and by cleanses.
+func clear_statuses() -> void:
+	for tracker: StatusTracker in _statuses:
+		if tracker.is_active:
+			tracker.effect.on_expire(self)
+			status_expired.emit(tracker.effect)
+	_statuses.clear()
 
 
 ## Apply HP damage. Emits [signal died] exactly once.

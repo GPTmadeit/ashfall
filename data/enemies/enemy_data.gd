@@ -74,6 +74,12 @@ extends Resource
 ## straight trade with one is meant to lose.
 @export_range(0.0, 1.0, 0.01) var shield_absorption: float = 0.0
 
+## Status effect this enemy's hits build up. Null for a plain attacker.
+@export var inflicts: StatusEffect
+
+## Build-up applied per landed hit. Three is one full Rot meter from a Cultist.
+@export_range(0.0, 8.0, 0.1) var inflict_buildup: float = 1.0
+
 ## Radius over which this enemy buffs its allies, metres. The Bell-Bearer. Zero means no aura.
 @export var aura_radius: float = 0.0
 
